@@ -64,9 +64,9 @@ test_that("retired rows are marked and carry notes", {
   reg <- rw_registry()
   ftx <- reg[reg$r_function %in% c("crypto_get_spot", "crypto_get_futures", "crypto_get_perp_rates"), ]
   expect_true(all(ftx$status == "retired"))
-  expect_equal(reg$replacement[reg$r_function == "crypto_get_perp_rates"], "crypto_get_binance_perps_funding")
-  expect_equal(reg$status[reg$r_function == "macro_get_nyse_holidays"], "retired")
-  expect_equal(reg$status[reg$r_function == "fx_get_asset_list"], "retired")
+  expect_equal(reg$replacement[reg$r_function %in% "crypto_get_perp_rates"], "crypto_get_binance_perps_funding")
+  expect_equal(reg$status[reg$r_function %in% "macro_get_nyse_holidays"], "retired")
+  expect_equal(reg$status[reg$r_function %in% "fx_get_asset_list"], "retired")
 })
 
 test_that("rw_resolve_object substitutes symbols and demands them when required", {
