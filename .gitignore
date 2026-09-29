@@ -4,3 +4,5 @@
 *.json
 scratch/
 feature-requests/
+# Subagent-driven-development scratch (ledger, briefs, reports)
+.superpowers/
