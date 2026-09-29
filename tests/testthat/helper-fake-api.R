@@ -176,9 +176,12 @@ fake_app <- function(root, FAKE_KEY, fake_pod_bucket, cells) {
     parts <- strsplit(cell$template, "{symbol}", fixed = TRUE)[[1]]
     prefix <- parts[1]
     suffix <- if (length(parts) > 1) parts[2] else ""
-    files <- list.files(file.path(root, fake_pod_bucket[[cell$pod]], prefix))
-    files <- files[endsWith(files, suffix)]
-    symbols <- sort(substr(files, 1, nchar(files) - nchar(suffix)))
+    # List by string prefix, as the real server does: split into directory and filename stem.
+    dir <- if (grepl("/", prefix, fixed = TRUE)) sub("/[^/]*$", "", prefix) else "."
+    stem <- sub("^.*/", "", prefix)
+    files <- list.files(file.path(root, fake_pod_bucket[[cell$pod]], dir))
+    files <- files[startsWith(files, stem) & endsWith(files, suffix)]
+    symbols <- sort(substr(files, nchar(stem) + 1, nchar(files) - nchar(suffix)))
     json(res, 200L, list(success = TRUE, namespace = ns, dataset = dataset, schema = cell$schema, symbols = I(symbols), count = length(symbols)))
   })
 

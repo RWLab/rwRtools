@@ -24,6 +24,9 @@ test_that("the fake lists symbols and serves the public bucket", {
   syms <- httr2::request(fake_url("/v1/fx/symbols")) %>%
     httr2::req_url_query(api_key = FAKE_KEY, dataset = "pairs") %>% httr2::req_perform() %>% httr2::resp_body_json()
   expect_equal(unlist(syms$symbols), c("EURUSD", "GBPUSD"))
+  ib <- httr2::request(fake_url("/v1/macro/symbols")) %>%
+    httr2::req_url_query(api_key = FAKE_KEY, dataset = "ib.shortstock") %>% httr2::req_perform() %>% httr2::resp_body_json()
+  expect_equal(unlist(ib$symbols), "2023")
   pub <- httr2::request(fake_url("/public/tlaq_public/main_asset_classes_daily_ohlc.csv")) %>% httr2::req_perform()
   expect_equal(httr2::resp_status(pub), 200)
 })
