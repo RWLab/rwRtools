@@ -78,8 +78,74 @@ test_that("a failing item in a batch is reported without failing the others", {
   expect_false(file.exists(parts[failed]))
 })
 
-test_that("head size reads the public bucket or returns NA", {
-  size <- rw_head_size(paste0(rw_public_base_url(), "/tlaq_public/main_asset_classes_daily_ohlc.csv"))
-  expect_true(is.na(size) || size > 0)
-  expect_true(is.na(rw_head_size(paste0(rw_public_base_url(), "/tlaq_public/nope.csv"))))
+test_that("chunked fan-out keeps order and per-item results when n > concurrency > 1", {
+  local_authed()
+  local_fresh_cache()
+  fake_reset()
+  cells <- list(rw_api_file("fx", "pairs", "ohlcv-1d", "EURUSD"),
+                rw_api_file("fx", "pairs", "ohlcv-1d", "GBPUSD"),
+                rw_api_file("fx", "pairs", "ohlcv-1h", "EURUSD"))
+  urls <- vapply(cells, function(x) x$url, character(1))
+  sizes <- vapply(cells, function(x) as.numeric(x$size), numeric(1))
+  parts <- file.path(rw_cache_dir(), c("a.part", "b.part", "c.part"))
+  res <- rw_download_many(urls, parts, sizes, concurrency = 2)
+  expect_length(res, 3)
+  expect_true(all(vapply(res, function(r) r$ok, logical(1))))
+  expect_equal(file.size(parts), sizes)
+})
+
+test_that("one failure in a multi-item chunk leaves the others intact", {
+  local_authed()
+  local_fresh_cache()
+  cells <- list(rw_api_file("fx", "pairs", "ohlcv-1d", "EURUSD"),
+                rw_api_file("fx", "pairs", "ohlcv-1d", "GBPUSD"),
+                rw_api_file("fx", "pairs", "ohlcv-1h", "EURUSD"))
+  urls <- vapply(cells, function(x) x$url, character(1))
+  sizes <- vapply(cells, function(x) as.numeric(x$size), numeric(1))
+  fake_config(cdn_fail_remaining = 1, cdn_fail_status = 403)
+  withr::defer(fake_reset())
+  parts <- file.path(rw_cache_dir(), c("a.part", "b.part", "c.part"))
+  res <- rw_download_many(urls, parts, sizes, concurrency = 2)
+  ok <- vapply(res, function(r) r$ok, logical(1))
+  expect_equal(sum(!ok), 1)
+  expect_equal(res[[which(!ok)]]$status, 403)
+  expect_false(file.exists(parts[!ok]))
+  expect_equal(file.size(parts[ok]), sizes[ok])
+})
+
+test_that("rw_parse_content_length accepts only positive numbers", {
+  expect_true(is.na(rw_parse_content_length(NULL)))
+  expect_true(is.na(rw_parse_content_length("")))
+  expect_true(is.na(rw_parse_content_length("abc")))
+  expect_true(is.na(rw_parse_content_length("0")))
+  expect_true(is.na(rw_parse_content_length("-3")))
+  expect_equal(rw_parse_content_length("1234"), 1234)
+})
+
+test_that("head size returns the Content-Length, and NA when it is missing or zero", {
+  head_resp <- function(headers) function(...) httr2::response(status_code = 200L, headers = headers)
+  url <- "https://cdn.example.test/tlaq_public/x.csv"
+  testthat::local_mocked_bindings(req_perform = head_resp(list("Content-Length" = "208")), .package = "httr2")
+  expect_equal(rw_head_size(url), 208)
+  testthat::local_mocked_bindings(req_perform = head_resp(list("Content-Length" = "0")), .package = "httr2")
+  expect_true(is.na(rw_head_size(url)))
+  testthat::local_mocked_bindings(req_perform = head_resp(list()), .package = "httr2")
+  expect_true(is.na(rw_head_size(url)))
+})
+
+test_that("head size against the fake public bucket: unknown length is NA, missing object is NA", {
+  base <- rw_public_base_url()
+  # webfakes always answers HEAD with Content-Length 0, which counts as unknown
+  expect_true(is.na(rw_head_size(paste0(base, "/tlaq_public/main_asset_classes_daily_ohlc.csv"))))
+  expect_true(is.na(rw_head_size(paste0(base, "/tlaq_public/nope.csv"))))
+})
+
+test_that("a fan-out error string is scrubbed of api_key", {
+  local_authed()
+  local_fresh_cache()
+  url <- paste0("http://127.0.0.1:1/x.csv?api_key=SECRETKEY123")
+  parts <- file.path(rw_cache_dir(), "s.part")
+  res <- rw_download_many(url, parts, NA_real_, concurrency = 1)
+  expect_false(res[[1]]$ok)
+  expect_false(grepl("SECRETKEY123", res[[1]]$error))
 })
