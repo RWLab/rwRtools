@@ -15,24 +15,33 @@ rw_req <- function(path, query = list(), api_key = the$api_key, base_url = rw_ba
   req <- httr2::req_user_agent(req, rw_user_agent())
   req <- httr2::req_timeout(req, rw_request_timeout())
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
-  base <- rw_retry_backoff_base()
-  cap <- rw_retry_backoff_cap()
   httr2::req_retry(
     req,
     max_tries = rw_retry_max_tries(),
     retry_on_failure = TRUE,
     is_transient = function(resp) httr2::resp_status(resp) %in% c(429L, 500L, 502L, 503L, 504L),
-    backoff = function(i) min(cap, stats::runif(1, 0, base * 2^(i - 1))),
-    after = function(resp) {
-      ra <- httr2::resp_header(resp, "Retry-After")
-      if (is.null(ra)) return(NA_real_)
-      ra <- suppressWarnings(as.numeric(ra))
-      if (is.na(ra)) NA_real_ else min(ra, cap)
-    }
+    backoff = function(i) rw_retry_backoff(i),
+    after = function(resp) rw_retry_after(resp)
   )
 }
 
-rw_body_message <- function(resp) {
+# Seconds to wait from a numeric Retry-After header, capped and clamped at 0;
+# NA when the header is missing or not numeric (e.g. an HTTP date).
+rw_retry_after <- function(resp, cap = rw_retry_backoff_cap()) {
+  ra <- httr2::resp_header(resp, "Retry-After")
+  if (is.null(ra)) return(NA_real_)
+  ra <- suppressWarnings(as.numeric(ra))
+  if (is.na(ra)) NA_real_ else max(0, min(ra, cap))
+}
+
+# Jittered exponential backoff in [0, min(cap, base * 2^(i - 1))].
+rw_retry_backoff <- function(i, base = rw_retry_backoff_base(), cap = rw_retry_backoff_cap()) {
+  stats::runif(1, 0, min(cap, base * 2^(i - 1)))
+}
+
+rw_body_message <- function(resp) rw_scrub_url(rw_body_message_raw(resp))
+
+rw_body_message_raw <- function(resp) {
   body <- tryCatch(httr2::resp_body_json(resp, check_type = FALSE, simplifyVector = TRUE), error = function(e) NULL)
   if (is.list(body)) {
     msg <- body$message
