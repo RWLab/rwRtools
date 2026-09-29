@@ -1,32 +1,34 @@
 Package: rwRtools
 Title: R Tools For Working In The Lab
-Version: 0.1.14
-Authors@R: 
+Version: 1.0.0
+Authors@R:
     person(given = "Kris", family = "Longmore", role = c("aut", "cre"), email = "kris@robotwealth.com")
 Description: The Lab is Robot Wealth's hub for community-driven research and collaboration. rwRtools makes it easy to access The Lab's datasets and get started with quantitative research.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
-Suggests: 
-    testthat
-Imports: 
-    gargle,
-    googleAuthR,
-    glue,
-    googleCloudStorageR,
-    R.utils,
-    arrow,
-    lubridate,
-    readr,
-    stringr,
-    dplyr,
-    purrr,
-    zoo,
-    magrittr, 
-    TTR,
-    doParallel,
-    httr
 Depends:
-    R (>= 3.5)
+    R (>= 4.1)
+Imports:
+    arrow,
+    askpass,
+    curl,
+    dplyr,
+    glue,
+    httr2,
+    jsonlite,
+    lubridate,
+    magrittr,
+    purrr,
+    rappdirs,
+    readr,
+    stats,
+    stringr,
+    tidyr,
+    utils
+Suggests:
+    testthat (>= 3.0.0),
+    webfakes,
+    withr
+Config/testthat/edition: 3
