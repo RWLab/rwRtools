@@ -29,3 +29,10 @@ rw_read_feather <- function(path, ...) {
   on.exit(options(old), add = TRUE)
   arrow::read_feather(path, ...)
 }
+
+# Same ALTREP handling for parquet, which arrow reads through the same path.
+rw_read_parquet <- function(path, ...) {
+  old <- options(arrow.use_altrep = FALSE)
+  on.exit(options(old), add = TRUE)
+  arrow::read_parquet(path, ...)
+}
