@@ -1,7 +1,12 @@
+# Legacy core: pod metadata and the object-level functions that predate the
+# per-pod getters. All of it is driven by the registry and rw_fetch(), so the
+# on-disk behaviour (files landing at path/basename(object)) is unchanged.
+
 #' Get Research Pod metadata
 #'
-#' Returns bucket and dataset names for a specified pod,
-#' or all pods if `pod` is unspecified.
+#' Returns bucket and dataset names for a specified pod, or all pods if `pod`
+#' is unspecified. `datasets` lists the legacy object names the Robot Wealth
+#' API still serves for that pod.
 #'
 #' @param pod string, The name of the Research Pod. If NA, data for all pods is returned.
 #'
@@ -13,49 +18,10 @@
 #' datasets = get_pod_meta("EquityFactors")[["datasets"]]
 #' all_pods_meta = get_pod_meta()
 get_pod_meta <- function(pod = NA) {
-  # intent is to make explicit the data to be used in a Research Pod
-  # also if we change the data or GCS bucket, we only need to make changes here
-  pod_meta <- list(
-    EquityFactors = list(
-      bucket = "equity_factors_research_pod",
-      datasets = c("R1000_ohlc_1d.feather", "R1000_metadata.feather", "R1000_fundamentals_1d.feather", "R1000_fundamentals_snapshot.feather", "streaks_factor_dataset.feather", "extended_streak_factors.feather", "statarb/spreads.feather", "statarb/prices.feather", "statarb/acquisitions.feather"),
-      essentials = c("R1000_ohlc_1d.feather"),
-      prices = c("R1000_ohlc_1d.feather")
-      ),
-    FX = list(
-      bucket = "fx_research_pod",
-      datasets = NA,
-      essentials = NA,
-      prices = NA
-    ),
-    Crypto = list (
-      bucket = "crypto_research_pod",
-      datasets = c("coinmetrics.csv","ftx_spot_ohlc_1h.feather","ftx_clean_spot_ohlc_1h.feather","ftx_perpetual_funding_rates.feather","ftx_index_ohlc_1h.feather","ftx_futures_ohlc_1h.feather","ftx_coin_lending_rates.feather", "ftx_btc_perp_bbo_sample.feather", "ftx_btc_perp_trades_sample.feather"),
-      essentials = c("coinmetrics.csv"),
-      prices = c("coinmetrics.csv")
-    ),
-    Macro = list(
-      bucket = "macro_research_pod",
-      datasets = c("us_equity_bond_etfs.feather", "AssetsSeasonality.csv", "main_asset_classes_daily_ohlc.csv", "futures_daily_ohlc.feather"),
-      essentials = c("main_asset_classes_daily_ohlc.csv"),
-      prices = c("main_asset_classes_daily_ohlc.csv")
-    ),
-    TLAQ = list(
-      bucket = "tlaq_public",
-      datasets = c( "VVIX_History.csv", "main_asset_classes_daily_ohlc.csv", "vol.csv", "FTX_PERPETUALS_OHLC.csv", "FTX_PERPETUAL_FUNDING_RATES.csv", "FTX_SPOT_1H_CLEAN.csv"),
-      essentials = c("main_asset_classes_daily_ohlc.csv"),
-      prices = c("main_asset_classes_daily_ohlc.csv")
-    )
-  )
-
-  if(is.na(pod)) {
-    pod_meta
-  }  else {
-    if(is.null(pod_meta[[pod]]))
-      stop("pod not found in list of Research Pods.")
-    pod_meta[[pod]]
-  }
-
+  pods <- rw_pods()
+  if (length(pod) == 1 && is.na(pod)) return(pods)
+  if (is.null(pods[[pod]])) stop("pod not found in list of Research Pods.")
+  pods[[pod]]
 }
 
 #' Get the names of The Lab's Research Pods
@@ -66,161 +32,90 @@ get_pod_meta <- function(pod = NA) {
 #' @examples
 #' list_pods()
 list_pods <- function() {
-
-  names(get_pod_meta())
-
+  names(rw_pods())
 }
 
-#' Transfer all Research Pod data from Google Cloud to disk
+#' Transfer all essential Research Pod data to disk
 #'
-#' Requires authorisation. Set up prior with `rwlab_gc_auth`.
-#'
-#' @param pod string, The name of the research pod. Options: "Equity Factors" (others TBA)
-#' @param path string, Path to the folder where data will be saved. Defaults to root
-#' @return bool specifying success (TRUE) or failure (FALSE) of object transfers. Returns FALSE on first failure.
-#'
-#' @examples
-#' \dontrun{
-#' rwlab_gc_auth("your-email-address")
-#' transfer_pod_data("Equity Factors", "./data")
-#' }
+#' @param pod string, The name of the research pod
+#' @param path string, Path to the folder where data will be saved. Defaults to the working directory
+#' @return `TRUE` on success, or `NULL` (with a message) for pods with no essential datasets.
+#' @keywords internal
 transfer_pod_data <- function(pod, path = ".") {
-  # TODO: check authorisation
-  # TODO: check file exists in bucket
-
-  pod_meta = get_pod_meta(pod) # datasets we want to use in the Pod
-  googleCloudStorageR::gcs_global_bucket(pod_meta[["bucket"]])
-  if(is.na(pod_meta[["essentials"]])) {
+  reg <- rw_registry()
+  rows <- reg[reg$pod == pod & reg$essential & reg$status != "retired", , drop = FALSE]
+  if (nrow(rows) == 0) {
     cat("Pod not compatible with bulk transfer of data. Transfer objects individually.")
-    return()
+    return(invisible(NULL))
   }
-  bucket_objects <- googleCloudStorageR::gcs_list_objects()  # datasets that exist in the Pod's bucket
-
-  cat("Attempting download of ", pod_meta[["essentials"]], "...\n")
-  for(dataset in pod_meta[["essentials"]]) {
-    cat("Transferring", dataset, "... data is",  bucket_objects[bucket_objects$name == dataset, "size"], "please be patient...\n")
-    if(googleCloudStorageR::gcs_get_object(dataset, saveToDisk = glue::glue("{path}/{dataset}"), overwrite = TRUE))
-      cat(dataset, "successfully transferred\n")
-    else {
-      cat(dataset, "failed to transfer\n")
-      return(FALSE)
-    }
+  cat("Attempting download of ", rows$legacy_object, "...\n")
+  for (i in seq_len(nrow(rows))) {
+    res <- rw_fetch(rows[i, , drop = FALSE], path = path, force_update = TRUE)
+    cat(rows$legacy_object[i], if (res$from_cache) "served from cache\n" else "successfully transferred\n")
   }
-
   TRUE
 }
 
-#' Transfer a single specified object from data library
+rw_legacy_lookup <- function(pod, object) {
+  hit <- rw_registry_lookup_object(pod, object)
+  if (is.null(hit)) {
+    stop(rw_retired_condition(NA_character_, object, note = paste0("no such object is served for pod '", pod, "'")))
+  }
+  hit
+}
+
+#' Transfer a single object from the data library to disk
 #'
-#' This is useful for reloading a specific object rather than transferring all Research Pod objects.
+#' Downloads (or serves from the local cache) one object by its legacy name and
+#' places it at `path/basename(object)`.
 #'
 #' @param pod string, Name of the Research Pod
 #' @param object string, Name of the object to transfer
 #' @param path string, Local path for saving object, defaults to "."
-#' @param force logical, re-download even when an identical local copy exists. Defaults to FALSE.
+#' @param force logical, re-download even when a fresh cached copy exists. Defaults to FALSE.
 #'
-#' @return `bool` specifying success (TRUE) or failure (FALSE) of object transfer
+#' @return `TRUE` on success. Errors with class `rw_dataset_retired` for objects
+#'   the API no longer serves.
+#' @keywords internal
 #'
 #' @examples
 #' \dontrun{
-#' transfer_lab_object(path = ".", object = "clean_R1000.csv", bucket = "rw_equity_research_sprint")
+#' transfer_lab_object(pod = "EquityFactors", object = "statarb/spreads.feather", path = ".")
 #' }
 transfer_lab_object <- function(pod, object, path = ".", force = FALSE) {
-# TODO: check object exists, get file size
-  # note that gcs_ functions already have good checks and error handling (eg check if object exists) so no need to  reinvent that wheel
-
-  pod_meta = get_pod_meta(pod)
-
-  # if using a "directory structure" in GCS, object names will look like file paths
-  if(length(strsplit(object, "/")[[1]]) > 1) {
-    on_disk_name <- tail(strsplit(object, "/")[[1]], 1)
-  } else {
-    on_disk_name <- object
-  }
-
-  if(!dir.exists(path)) {
-    dir.create(path)
-  }
-
-  local_file <- glue::glue("{path}/{on_disk_name}")
-
-  # Reuse a local copy when it is demonstrably the same object. Without this
-  # every call re-downloads in full: load_statarb_data() pulls ~540MB from GCS
-  # on every run, which is slow on a desk and worse on a member's connection.
-  #
-  # Two conditions, both required. Size alone would serve a stale file if an
-  # object were regenerated with the same byte count; mtime alone would miss a
-  # truncated or partial download. Together they are cheap and hard to fool.
-  # `force = TRUE` bypasses.
-  if(!force && file.exists(local_file)) {
-    meta <- tryCatch(
-      googleCloudStorageR::gcs_get_object(
-        object = object, bucket = pod_meta[["bucket"]], meta = TRUE
-      ),
-      error = function(e) NULL
-    )
-    if(!is.null(meta) && !is.null(meta$size) && !is.null(meta$updated)) {
-      same_size <- as.numeric(meta$size) == file.size(local_file)
-      not_stale <- as.POSIXct(file.mtime(local_file), tz = "UTC") >=
-                   as.POSIXct(meta$updated, tz = "UTC")
-      if(isTRUE(same_size) && isTRUE(not_stale)) {
-        cat(glue::glue("Using cached {on_disk_name} ({round(file.size(local_file)/1e6)} MB)
-"))
-        cat("
-")
-        return(TRUE)
-      }
-    }
-  }
-
-  # attempt object transfer
-  if(googleCloudStorageR::gcs_get_object(
-    object = object,
-    bucket = pod_meta[["bucket"]],
-    saveToDisk = glue::glue("{path}/{on_disk_name}"),
-    overwrite = TRUE
-    )) {
-    cat("File successfully transferred\n")
-    TRUE
-  } else {
-    cat("File failed to transfer\n")
-    FALSE
-  }
+  hit <- rw_legacy_lookup(pod, object)
+  ttl <- if (isTRUE(force)) 0 else rw_cache_ttl_hours()
+  res <- rw_fetch(hit$row, symbol = hit$symbol, path = path, force_update = TRUE, ttl_hours = ttl)
+  if (res$from_cache) cat("Using cached", basename(object), "\n") else cat("File successfully transferred\n")
+  TRUE
 }
 
-#' Transfer object from data library and return it as a `data.frame`
+#' Transfer an object from the data library and return it as a `data.frame`
 #'
 #' @param pod string, The name of the Research Pod
 #' @param object string, The name of the data object
 #' @param path string, The local path to the directory to save the data object. defaults to "."
-#' @param force logical, re-download even when an identical local copy exists. Defaults to FALSE.
+#' @param force logical, re-download even when a fresh cached copy exists. Defaults to FALSE.
 #'
-#' @return `object` as a `data.frame`
+#' @return `object` as a tibble, read according to its format.
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#' load_lab_object("EquityFactors", "R1000_fundamentals_1d.feather")
+#' load_lab_object("EquityFactors", "statarb/spreads.feather")
 #' }
 load_lab_object <- function(pod, object, path = ".", force = FALSE) {
-
-  # if using a "directory structure" in GCS, object names will look like file paths
-  if(length(strsplit(object, "/")[[1]]) > 1) {
-    on_disk_name <- tail(strsplit(object, "/")[[1]], 1)
-  } else {
-    on_disk_name <- object
-  }
-
-  if(!dir.exists(path)) {
-    dir.create(path)
-  }
-
-  if(transfer_lab_object(pod = pod, object = object, path = path, force = force)) {
-    rw_read_feather(glue::glue("{path}/{on_disk_name}"))
-  }
+  hit <- rw_legacy_lookup(pod, object)
+  ttl <- if (isTRUE(force)) 0 else rw_cache_ttl_hours()
+  res <- rw_fetch(hit$row, symbol = hit$symbol, path = path, force_update = TRUE, ttl_hours = ttl)
+  rw_read(res$file, hit$row$format)
 }
 
-#' Transfers prices data from Research Pod data library and adds it as a `data.frame` to the Global Environment
+#' Transfer a Research Pod's prices data and load it into the Global Environment
+#'
+#' Downloads the pod's essential datasets to `path` and assigns the prices
+#' dataset to `prices` in the Global Environment with a `Date`-typed `date`
+#' column. Overwrites any existing `prices` object.
 #'
 #' @param pod string, The name of the Research Pod
 #' @param path string, The path to the local directory to save the transferred data
@@ -230,37 +125,29 @@ load_lab_object <- function(pod, object, path = ".", force = FALSE) {
 #'
 #' @examples
 #' \dontrun{
-#' quickset("EquityFactors")
+#' quicksetup("Macro")
 #' }
 quicksetup <- function(pod, path = ".") {
   pod_meta <- get_pod_meta(pod)
-  prices_file <- pod_meta[["prices"]]
-
-  if(transfer_pod_data(pod, path = path)) {
-    if(stringr::str_detect(prices_file, ".feather")) {
-      prices <- rw_read_feather(glue::glue("{path}/{prices_file}"))
-    }
-    else if(any(stringr::str_detect(prices_file, c(".csv", ".txt")))) {
-      col_types = NULL
-
-      if(prices_file == "coinmetrics.csv") {
-        prices <- rwRtools::crypto_get_coinmetrics(path=path, force_update = FALSE)
-
-      }
-
-      if(prices_file == "main_asset_classes_daily_ohlc.csv") {
-        prices <- rwRtools::macro_get_historical_asset_class(path=path, force_update = FALSE)
-
-      }
-
-    }
-
-    # Ensure date column is a date.
-    prices$date <- lubridate::date(prices$date)
-    assign("prices", prices, envir = .GlobalEnv)
-    cat("prices data object transferred and loaded as data.frame to Global Env\n")
-  } else {
-    cat("Nothing added to Global Env\n")
+  if (length(pod_meta[["essentials"]]) == 1 && is.na(pod_meta[["essentials"]])) {
+    cat("Pod not compatible with bulk transfer of data. Transfer objects individually.")
+    return(invisible(NULL))
   }
-
+  if (!isTRUE(transfer_pod_data(pod, path = path))) {
+    cat("Nothing added to Global Env\n")
+    return(invisible(NULL))
+  }
+  reg <- rw_registry()
+  prices_row <- reg[reg$pod == pod & reg$prices, , drop = FALSE][1, , drop = FALSE]
+  f <- rw_fetch(prices_row, path = path, force_update = TRUE)
+  prices <- switch(pod,
+    Crypto = crypto_get_coinmetrics(path = path, force_update = FALSE),
+    Macro = macro_get_historical_asset_class(path = path, force_update = FALSE),
+    TLAQ = dplyr::arrange(readr::read_csv(f$file, guess_max = 500000, show_col_types = FALSE), date, ticker),
+    rw_read(f$file, prices_row$format)
+  )
+  prices$date <- lubridate::date(prices$date)
+  assign("prices", prices, envir = .GlobalEnv)
+  cat("prices data object transferred and loaded as data.frame to Global Env\n")
+  invisible(NULL)
 }
