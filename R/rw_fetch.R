@@ -19,15 +19,20 @@ rw_fetch <- function(row, symbol = NULL, path = NULL, force_update = TRUE, ttl_h
        format = row$format, from_cache = from_cache)
 }
 
+# The registry and the server must agree on where an object lives; a mismatch
+# would commit the server's file under the registry's path.
+rw_check_signed <- function(signed, bucket, object) {
+  if (!identical(signed$bucket, bucket) || !identical(signed$object, object)) {
+    stop("rwRtools internal error: the API served ", signed$bucket, "/", signed$object,
+         " but the registry expected ", bucket, "/", object, ". Update the registry row.")
+  }
+  invisible(signed)
+}
+
 rw_fetch_api <- function(row, symbol, bucket, object) {
   rw_ensure_auth()
   mint <- function() {
-    signed <- rw_api_file(row$namespace, row$dataset, row$schema, symbol)
-    if (!identical(signed$bucket, bucket) || !identical(signed$object, object)) {
-      stop("rwRtools internal error: the API served ", signed$bucket, "/", signed$object,
-           " but the registry expected ", bucket, "/", object, ". Update the registry row.")
-    }
-    signed
+    rw_check_signed(rw_api_file(row$namespace, row$dataset, row$schema, symbol), bucket, object)
   }
   attempt <- function(signed) {
     rw_cache_make_room(signed$size)
@@ -83,19 +88,19 @@ rw_fetch_many <- function(row, symbols, path = NULL, force_update = TRUE, ttl_ho
     meta <- rw_cache_lookup(bucket, objects[i])
     !is.null(meta) && (!isTRUE(force_update) || rw_cache_is_fresh(meta, ttl_hours))
   }, logical(1))
-  failed <- character(0)
+  fails <- list()
+  add_fail <- function(sym, cond) fails[[length(fails) + 1]] <<- list(symbol = sym, cond = cond)
 
   misses <- which(!from_cache)
   if (length(misses) > 0) {
     rw_ensure_auth()
-    signed <- lapply(misses, function(i) {
-      tryCatch(rw_api_file(row$namespace, row$dataset, row$schema, symbols[i]), rw_api_error = function(e) e)
-    })
-    is_err <- vapply(signed, inherits, logical(1), what = "condition")
-    for (k in which(is_err)) {
-      rw_fetch_many_fail(symbols[misses[k]], signed[[k]], on_error)
-      failed <- c(failed, symbols[misses[k]])
+    mint <- function(sym, obj) {
+      tryCatch(rw_check_signed(rw_api_file(row$namespace, row$dataset, row$schema, sym), bucket, obj),
+               rw_api_error = function(e) e, error = function(e) e)
     }
+    signed <- lapply(misses, function(i) mint(symbols[i], objects[i]))
+    is_err <- vapply(signed, inherits, logical(1), what = "condition")
+    for (k in which(is_err)) add_fail(symbols[misses[k]], signed[[k]])
     todo <- which(!is_err)
     if (length(todo) > 0) {
       rw_cache_make_room(sum(vapply(signed[todo], function(s) s$size, numeric(1))))
@@ -104,27 +109,43 @@ rw_fetch_many <- function(row, symbols, path = NULL, force_update = TRUE, ttl_ho
       sizes <- vapply(todo, function(k) signed[[k]]$size, numeric(1))
       dl <- rw_download_many(urls, parts, sizes)
       rejected <- which(vapply(dl, function(d) !d$ok && !is.na(d$status) && d$status %in% c(401, 403, 410), logical(1)))
+      remint_failed <- rep(FALSE, length(todo))
       if (length(rejected) > 0) {
         for (j in rejected) {
           k <- todo[j]
-          signed[[k]] <- rw_api_file(row$namespace, row$dataset, row$schema, symbols[misses[k]])
-          urls[j] <- signed[[k]]$url
-          sizes[j] <- signed[[k]]$size
+          fresh <- mint(symbols[misses[k]], objects[misses[k]])
+          if (inherits(fresh, "condition")) {
+            remint_failed[j] <- TRUE
+            add_fail(symbols[misses[k]], fresh)
+            unlink(parts[j])
+          } else {
+            urls[j] <- fresh$url
+            sizes[j] <- fresh$size
+          }
         }
-        dl[rejected] <- rw_download_many(urls[rejected], parts[rejected], sizes[rejected])
+        retry <- setdiff(rejected, which(remint_failed))
+        if (length(retry) > 0) dl[retry] <- rw_download_many(urls[retry], parts[retry], sizes[retry])
       }
       for (j in seq_along(todo)) {
-        k <- todo[j]
-        sym <- symbols[misses[k]]
+        if (remint_failed[j]) next
+        sym <- symbols[misses[todo[j]]]
         if (dl[[j]]$ok) {
-          rw_cache_commit(bucket, objects[misses[k]], parts[j], expected_size = sizes[j])
+          committed <- tryCatch(rw_cache_commit(bucket, objects[misses[todo[j]]], parts[j], expected_size = sizes[j]),
+                                error = function(e) e)
+          if (inherits(committed, "condition")) {
+            add_fail(sym, committed)
+            unlink(parts[j])
+          }
         } else {
-          rw_fetch_many_fail(sym, rw_api_condition(dl[[j]]$status, dl[[j]]$error), on_error)
-          failed <- c(failed, sym)
+          add_fail(sym, rw_api_condition(dl[[j]]$status, dl[[j]]$error))
+          unlink(parts[j])
         }
       }
     }
   }
+  # Only now, with every success committed and no .part left behind, report failures.
+  for (f in fails) rw_fetch_many_fail(f$symbol, f$cond, on_error)
+  failed <- vapply(fails, function(f) f$symbol, character(1))
 
   results <- list()
   for (i in seq_along(symbols)) {

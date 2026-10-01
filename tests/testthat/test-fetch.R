@@ -145,3 +145,55 @@ test_that("rw_read dispatches on format", {
   expect_equal(nrow(rw_read(pq, "parquet")), 4)
   expect_error(rw_read(csv, "xml"), "does not know how to read")
 })
+
+test_that("rw_check_signed accepts a match and names both pairs on a mismatch", {
+  expect_no_error(res <- withVisible(rw_check_signed(list(bucket = "b", object = "o"), "b", "o")))
+  expect_false(res$visible)
+  err <- tryCatch(rw_check_signed(list(bucket = "b", object = "other"), "b", "o"), error = function(e) e)
+  expect_match(conditionMessage(err), "other")
+  expect_match(conditionMessage(err), "b/o")
+})
+
+no_parts <- function() length(list.files(rw_cache_dir(), pattern = "\\.part$", recursive = TRUE)) == 0
+
+test_that("rw_fetch_many commits every success before raising, leaving no .part (stop)", {
+  local_authed()
+  local_fresh_cache()
+  fake_reset()
+  withr::defer(fake_reset())
+  row <- rw_registry_lookup_fn("fx_get_daily_OHLC")
+  fake_config(cdn_fail_remaining = 1, cdn_fail_status = 404)
+  err <- tryCatch(rw_fetch_many(row, c("EURUSD", "GBPUSD")), rw_api_error = function(e) e)
+  expect_s3_class(err, "rw_api_error")
+  expect_equal(err$status, 404)
+  expect_true(grepl("EURUSD|GBPUSD", conditionMessage(err)))
+  expect_true(no_parts())
+  cached <- vapply(c("EURUSD", "GBPUSD"), function(s) {
+    !is.null(rw_cache_lookup(row$bucket, rw_resolve_object(row, s)))
+  }, logical(1))
+  expect_equal(sum(cached), 1)
+})
+
+test_that("rw_fetch_many skip mode warns for the failed symbol and leaves no .part", {
+  local_authed()
+  local_fresh_cache()
+  fake_reset()
+  withr::defer(fake_reset())
+  row <- rw_registry_lookup_fn("fx_get_daily_OHLC")
+  fake_config(cdn_fail_remaining = 1, cdn_fail_status = 404)
+  expect_warning(res <- rw_fetch_many(row, c("EURUSD", "GBPUSD"), on_error = "skip"), "EURUSD|GBPUSD")
+  expect_equal(length(res), 1)
+  expect_true(no_parts())
+})
+
+test_that("a second CDN rejection in the fan-out errors after one re-mint and leaves no .part", {
+  local_authed()
+  local_fresh_cache()
+  fake_reset()
+  withr::defer(fake_reset())
+  row <- rw_registry_lookup_fn("fx_get_daily_OHLC")
+  fake_config(cdn_fail_remaining = 2, cdn_fail_status = 403)
+  expect_error(rw_fetch_many(row, "EURUSD"), class = "rw_api_error")
+  expect_equal(fake_state()$mints, 2)
+  expect_true(no_parts())
+})
