@@ -38,11 +38,50 @@ test_that("no key and no prompt resolves to NULL", {
   expect_null(rw_resolve_key(env_file = FALSE, prompt = FALSE))
 })
 
-test_that("the prompt path stores the key for the session", {
+test_that("resolve returns a prompted key marked as prompt-sourced without storing it", {
   no_ambient_key()
-  testthat::local_mocked_bindings(rw_prompt_key = function() FAKE_KEY, rw_offer_save_key = function(key) invisible(NULL))
-  expect_equal(rw_resolve_key(env_file = FALSE, prompt = TRUE), FAKE_KEY)
+  testthat::local_mocked_bindings(rw_prompt_key = function() FAKE_KEY, rw_offer_save_key = function(key) stop("must not be called"))
+  key <- rw_resolve_key(env_file = FALSE, prompt = TRUE)
+  expect_equal(as.character(key), FAKE_KEY)
+  expect_identical(attr(key, "source"), "prompt")
+  expect_equal(Sys.getenv("RW_API_KEY"), "")
+})
+
+test_that("a validated prompted key is stashed and offered for saving", {
+  no_ambient_key()
+  offered <- NULL
+  testthat::local_mocked_bindings(rw_prompt_key = function() FAKE_KEY, rw_offer_save_key = function(key) { offered <<- key; invisible(NULL) })
+  suppressMessages(rwlab_data_auth(env_file = FALSE, prompt = TRUE))
   expect_equal(Sys.getenv("RW_API_KEY"), FAKE_KEY)
+  expect_equal(offered, FAKE_KEY)
+  expect_null(attributes(the$api_key))
+})
+
+test_that("a bad prompted key is neither stashed nor offered for saving", {
+  no_ambient_key()
+  offered <- FALSE
+  testthat::local_mocked_bindings(rw_prompt_key = function() "deadbeefdeadbeef", rw_offer_save_key = function(key) { offered <<- TRUE; invisible(NULL) })
+  expect_error(rwlab_data_auth(env_file = FALSE, prompt = TRUE), class = "rw_auth_error")
+  expect_equal(Sys.getenv("RW_API_KEY"), "")
+  expect_false(offered)
+})
+
+test_that("a key already in the environment is not overridden by a .Renviron in the cwd", {
+  no_ambient_key()
+  d <- withr::local_tempdir()
+  writeLines("RW_API_KEY=file-key", file.path(d, ".Renviron"))
+  withr::local_dir(d)
+  withr::local_envvar(RW_API_KEY = "session-key")
+  expect_equal(rw_resolve_key(env_file = NULL), "session-key")
+  expect_equal(Sys.getenv("RW_API_KEY"), "session-key")
+})
+
+test_that("with no key in the environment the cwd .Renviron is read", {
+  no_ambient_key()
+  d <- withr::local_tempdir()
+  writeLines("RW_API_KEY=file-key", file.path(d, ".Renviron"))
+  withr::local_dir(d)
+  expect_equal(rw_resolve_key(env_file = NULL), "file-key")
 })
 
 test_that("rwlab_data_auth authenticates against the api and masks the key", {
@@ -71,7 +110,7 @@ test_that("rwlab_data_auth with no key available explains what to do", {
 
 test_that("oauth_email is accepted and ignored with a message; other extras error", {
   no_ambient_key()
-  expect_message(rwlab_data_auth(api_key = FAKE_KEY, env_file = FALSE, prompt = FALSE, oauth_email = "x@y.z"), "oauth_email")
+  expect_message(expect_message(rwlab_data_auth(api_key = FAKE_KEY, env_file = FALSE, prompt = FALSE, oauth_email = "x@y.z"), "oauth_email"), "Authenticated")
   expect_error(rwlab_data_auth(api_key = FAKE_KEY, env_file = FALSE, prompt = FALSE, bogus = 1), "unused argument")
 })
 

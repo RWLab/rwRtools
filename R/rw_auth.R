@@ -45,8 +45,14 @@ rwlab_data_auth <- function(api_key = NULL, env_file = NULL, base_url = NULL, pr
   key <- rw_resolve_key(api_key = api_key, env_file = env_file, prompt = prompt)
   if (is.null(key)) rw_config_error(rw_no_key_message())
   url <- rw_or(base_url, rw_env("RW_API_BASE_URL", rw_default_base_url()))
+  from_prompt <- identical(attr(key, "source"), "prompt")
+  key <- as.character(key)
   rw_validate_key(key, url)
   rw_set_auth(key, url)
+  if (from_prompt) {
+    Sys.setenv(RW_API_KEY = key)
+    rw_offer_save_key(key)
+  }
   message("Authenticated to the Robot Wealth API (key ", rw_mask_key(key), ").")
   invisible(TRUE)
 }
@@ -60,27 +66,32 @@ rw_no_key_message <- function() {
   )
 }
 
+rw_env_key <- function() {
+  for (var in c("RW_API_KEY", "RWPYTOOLS_API_KEY")) {
+    value <- trimws(Sys.getenv(var, unset = ""))
+    if (nzchar(value)) return(value)
+  }
+  NULL
+}
+
 rw_resolve_key <- function(api_key = NULL, env_file = NULL, prompt = FALSE) {
   if (!is.null(api_key) && nzchar(trimws(api_key))) return(trimws(api_key))
   if (is.character(env_file)) {
     if (!file.exists(env_file)) rw_config_error(paste0("env_file not found: ", env_file))
     readRenviron(env_file)
-  } else if (is.null(env_file)) {
-    for (f in c(".Renviron", path.expand("~/.Renviron"))) if (file.exists(f)) readRenviron(f)
   }
-  for (var in c("RW_API_KEY", "RWPYTOOLS_API_KEY")) {
-    value <- trimws(Sys.getenv(var, unset = ""))
-    if (nzchar(value)) return(value)
+  from_env <- rw_env_key()
+  if (!is.null(from_env)) return(from_env)
+  if (is.null(env_file)) {
+    for (f in c(".Renviron", path.expand("~/.Renviron"))) if (file.exists(f)) readRenviron(f)
+    from_env <- rw_env_key()
+    if (!is.null(from_env)) return(from_env)
   }
   from_file <- rw_read_key_file()
   if (!is.null(from_file)) return(from_file)
   if (isTRUE(prompt)) {
     key <- rw_prompt_key()
-    if (!is.null(key) && nzchar(key)) {
-      Sys.setenv(RW_API_KEY = key)
-      rw_offer_save_key(key)
-      return(key)
-    }
+    if (!is.null(key) && nzchar(key)) return(structure(key, source = "prompt"))
   }
   NULL
 }
