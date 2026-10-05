@@ -174,3 +174,34 @@ rw_pods <- function() {
   }
   out
 }
+
+#' Compare the registry with the live API catalog
+#'
+#' Every dataset rw-api serves needs a row in rwRtools' registry, and every
+#' served registry row should exist on the API. This reports the cells present
+#' on one side only. Zero rows means they agree.
+#'
+#' @param namespaces API namespaces to check.
+#' @return A tibble with columns `namespace`, `cell` (dataset and schema),
+#'   `in_registry`, `in_api`, one row per mismatch.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' rw_registry_check()
+#' }
+rw_registry_check <- function(namespaces = c("crypto", "macro", "fx", "equities")) {
+  reg <- rw_registry()
+  out <- list()
+  for (ns in namespaces) {
+    api <- rw_datasets(ns)
+    api_keys <- paste(api$dataset, api$schema)
+    local <- reg[!is.na(reg$namespace) & reg$namespace == ns & reg$status == "served", , drop = FALSE]
+    local_keys <- unique(paste(local$dataset, local$schema))
+    keys <- union(local_keys, api_keys)
+    out[[ns]] <- data.frame(namespace = ns, cell = keys, in_registry = keys %in% local_keys,
+                            in_api = keys %in% api_keys, stringsAsFactors = FALSE)
+  }
+  res <- dplyr::as_tibble(do.call(rbind, out))
+  res[!(res$in_registry & res$in_api), , drop = FALSE]
+}

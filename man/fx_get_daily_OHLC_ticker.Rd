@@ -4,24 +4,19 @@
 \alias{fx_get_daily_OHLC_ticker}
 \title{Load historical daily price data of a ticker}
 \usage{
-fx_get_daily_OHLC_ticker(ticker, path = "Daily", force_update = TRUE)
+fx_get_daily_OHLC_ticker(ticker, path = NULL, force_update = TRUE)
 }
 \arguments{
 \item{ticker}{The ticker to load.}
 
-\item{path}{The path to save the daily resolution price data.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-A data.frame of market data.
+A data.frame with columns Date, Open, High, Low, Close, Volume, Ticker.
 }
 \description{
-Returns a data.frame of market data with columns
-Ticker, Date, Open, High, Low, Close, Volume
+Load historical daily price data of a ticker
 }
-\examples{
-\dontrun{
-fx_get_daily_OHLC_ticker("EURUSD")
-}
-}
+\keyword{internal}

@@ -4,12 +4,12 @@
 \alias{macro_get_expiring_rp_futures}
 \title{Load RP expiring futures daily OHLC}
 \usage{
-macro_get_expiring_rp_futures(path = "macropod", force_update = TRUE)
+macro_get_expiring_rp_futures(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 The futures dataset as a tibble.
@@ -19,6 +19,6 @@ Load RP expiring futures daily OHLC
 }
 \examples{
 \dontrun{
-df <- macro_get_expiring_futures()
+df <- macro_get_expiring_rp_futures()
 }
 }

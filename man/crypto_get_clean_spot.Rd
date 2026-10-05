@@ -2,25 +2,15 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_clean_spot}
 \alias{crypto_get_clean_spot}
-\title{Load cleaned spot hourly data from FTX
-This dataset is cleaned from tokenzied stocks, leveraged tokens and FX pairs (only includes USDC denominated pairs)}
+\title{Load cleaned FTX spot hourly OHLC (retired)}
 \usage{
-crypto_get_clean_spot(path = "ftx", force_update = TRUE)
+crypto_get_clean_spot(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The spot dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load cleaned spot hourly data from FTX
-This dataset is cleaned from tokenzied stocks, leveraged tokens and FX pairs (only includes USDC denominated pairs)
-}
-\examples{
-\dontrun{
-df <- crypto_get_clean_spot()
-}
+Load cleaned FTX spot hourly OHLC (retired)
 }

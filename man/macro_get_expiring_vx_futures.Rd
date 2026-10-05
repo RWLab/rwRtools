@@ -2,20 +2,20 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_expiring_vx_futures}
 \alias{macro_get_expiring_vx_futures}
-\title{Load expiring VX futures daily OHLC plus metadata}
+\title{Load VX expiring futures daily OHLC}
 \usage{
-macro_get_expiring_vx_futures(path = "macropod", force_update = TRUE)
+macro_get_expiring_vx_futures(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 The VX futures dataset as a tibble.
 }
 \description{
-Load expiring VX futures daily OHLC plus metadata
+Load VX expiring futures daily OHLC
 }
 \examples{
 \dontrun{

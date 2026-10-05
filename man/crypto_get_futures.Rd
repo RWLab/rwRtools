@@ -2,23 +2,15 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_futures}
 \alias{crypto_get_futures}
-\title{Load futures hourly data from FTX}
+\title{Load FTX futures hourly OHLC (retired)}
 \usage{
-crypto_get_futures(path = "ftx", force_update = TRUE)
+crypto_get_futures(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The futures dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load futures hourly data from FTX
-}
-\examples{
-\dontrun{
-df <- crypto_get_futures()
-}
+Load FTX futures hourly OHLC (retired)
 }

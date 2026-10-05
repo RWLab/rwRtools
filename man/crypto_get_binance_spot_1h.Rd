@@ -2,20 +2,20 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_binance_spot_1h}
 \alias{crypto_get_binance_spot_1h}
-\title{Load Binance Spot 1h OHLCV data}
+\title{Load Binance spot hourly OHLC}
 \usage{
-crypto_get_binance_spot_1h(path = "binance", force_update = TRUE)
+crypto_get_binance_spot_1h(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The binance 1h spot OHLCV dataset as a tibble.
+The Binance spot hourly dataset as a tibble.
 }
 \description{
-Load Binance Spot 1h OHLCV data
+Load Binance spot hourly OHLC
 }
 \examples{
 \dontrun{

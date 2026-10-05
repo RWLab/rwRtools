@@ -2,24 +2,19 @@
 % Please edit documentation in R/rwlab_gcs.R
 \name{transfer_pod_data}
 \alias{transfer_pod_data}
-\title{Transfer all Research Pod data from Google Cloud to disk}
+\title{Transfer all essential Research Pod data to disk}
 \usage{
 transfer_pod_data(pod, path = ".")
 }
 \arguments{
-\item{pod}{string, The name of the research pod. Options: "Equity Factors" (others TBA)}
+\item{pod}{string, The name of the research pod}
 
-\item{path}{string, Path to the folder where data will be saved. Defaults to root}
+\item{path}{string, Path to the folder where data will be saved. Defaults to the working directory}
 }
 \value{
-bool specifying success (TRUE) or failure (FALSE) of object transfers. Returns FALSE on first failure.
+\code{TRUE} on success, or \code{NULL} (with a message) for pods with no essential datasets.
 }
 \description{
-Requires authorisation. Set up prior with \code{rwlab_gc_auth}.
+Transfer all essential Research Pod data to disk
 }
-\examples{
-\dontrun{
-rwlab_gc_auth("your-email-address")
-transfer_pod_data("Equity Factors", "./data")
-}
-}
+\keyword{internal}

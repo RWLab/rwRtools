@@ -2,23 +2,15 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_lending_rates}
 \alias{crypto_get_lending_rates}
-\title{Load Coin lending rates hourly data from FTX}
+\title{Load FTX coin lending rates (retired)}
 \usage{
-crypto_get_lending_rates(path = "ftx", force_update = TRUE)
+crypto_get_lending_rates(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The Coin lending rates dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load Coin lending rates hourly data from FTX
-}
-\examples{
-\dontrun{
-df <- crypto_get_lending_rates()
-}
+Load FTX coin lending rates (retired)
 }

@@ -2,25 +2,26 @@
 % Please edit documentation in R/fx_data_utils.R
 \name{fx_get_policy_rates}
 \alias{fx_get_policy_rates}
-\title{Load historical central bank policy rates}
+\title{Load central-bank policy rates}
 \usage{
-fx_get_policy_rates(currencies, path = "Policy-Rates", force_update = TRUE)
+fx_get_policy_rates(currencies, path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{currencies}{A chr vector of currencies}
+\item{currencies}{A chr vector of 3-letter currency codes.}
 
-\item{path}{The path to save the policy rate data}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-A long data.frame of historical CB rates
+A data.frame with columns Currency, Date, Rate.
 }
 \description{
-Load historical central bank policy rates
+One file per currency. A currency with no file contributes no rows and
+produces a warning, matching the historical behaviour.
 }
 \examples{
 \dontrun{
-fx_get_policy_rates(c("AUD","BRL","CAD","CHF","CHN","DDK","EUR","GBP","HKD","JPY","MXN","NOK","NZD","PLN","RUB","SEK","SGD","TRY","USD","ZAR"))
+fx_get_policy_rates(c("USD", "EUR"))
 }
 }

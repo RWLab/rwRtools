@@ -2,23 +2,15 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_trades_sample}
 \alias{crypto_get_trades_sample}
-\title{Load trades sample for BTC-PERP from FTX}
+\title{Load FTX BTC perpetual trades sample (retired)}
 \usage{
-crypto_get_trades_sample(path = "ftx", force_update = TRUE)
+crypto_get_trades_sample(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The trades snapshot dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load trades sample for BTC-PERP from FTX
-}
-\examples{
-\dontrun{
-df <- crypto_get_trades_sample()
-}
+Load FTX BTC perpetual trades sample (retired)
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/rwlab_gcs.R
 \name{quicksetup}
 \alias{quicksetup}
-\title{Transfers prices data from Research Pod data library and adds it as a \code{data.frame} to the Global Environment}
+\title{Transfer a Research Pod's prices data and load it into the Global Environment}
 \usage{
 quicksetup(pod, path = ".")
 }
@@ -15,10 +15,12 @@ quicksetup(pod, path = ".")
 nothing, but saves Research Pod price data locally and populates Global Env with a \code{data.frame}
 }
 \description{
-Transfers prices data from Research Pod data library and adds it as a \code{data.frame} to the Global Environment
+Downloads the pod's essential datasets to \code{path} and assigns the prices
+dataset to \code{prices} in the Global Environment with a \code{Date}-typed \code{date}
+column. Overwrites any existing \code{prices} object.
 }
 \examples{
 \dontrun{
-quickset("EquityFactors")
+quicksetup("Macro")
 }
 }

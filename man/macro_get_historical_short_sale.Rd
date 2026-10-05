@@ -4,16 +4,14 @@
 \alias{macro_get_historical_short_sale}
 \title{Load Interactive Brokers historical short sale data}
 \usage{
-macro_get_historical_short_sale(
-  year = 2023,
-  path = "macropod",
-  force_update = TRUE
-)
+macro_get_historical_short_sale(year = 2023, path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{year}{Calendar year of the snapshot to load.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
+
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 Historical daily short sale data as a tibble.
@@ -23,6 +21,6 @@ Load Interactive Brokers historical short sale data
 }
 \examples{
 \dontrun{
-df <- macro_get_historical_short_sale()
+df <- macro_get_historical_short_sale(year = 2023)
 }
 }

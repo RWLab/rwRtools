@@ -2,20 +2,20 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_binance_perps_1h}
 \alias{crypto_get_binance_perps_1h}
-\title{Load Binance Perp 1h OHLCV data (USDT perps only)}
+\title{Load Binance USDT-margined perpetuals hourly OHLC}
 \usage{
-crypto_get_binance_perps_1h(path = "binance", force_update = TRUE)
+crypto_get_binance_perps_1h(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The binance 1h perp OHLCV dataset as a tibble.
+The Binance perpetuals hourly dataset as a tibble.
 }
 \description{
-Load Binance Perp 1h OHLCV data (USDT perps only)
+Returns only tickers quoted in USDT. See \code{crypto_get_binance_perps_1h_all()} for every ticker.
 }
 \examples{
 \dontrun{

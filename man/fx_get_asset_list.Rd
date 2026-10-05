@@ -2,27 +2,18 @@
 % Please edit documentation in R/fx_data_utils.R
 \name{fx_get_asset_list}
 \alias{fx_get_asset_list}
-\title{Load a Zorro Assets List}
+\title{Load a Zorro Assets List (retired)}
 \usage{
-fx_get_asset_list(asset_list, path = "Zorro-Assets-Lists", force_update = TRUE)
+fx_get_asset_list(asset_list, path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{asset_list}{The name of the Zorro Asset List to load, without the
-file extension.}
+\item{asset_list}{The name of the Zorro Asset List, without the file extension.}
 
-\item{path}{The path to save the Asset List locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The Asset List as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-If the Assets List file does not exist in \code{path}, download it from
-the Research Pod's GCS bucket.
-}
-\examples{
-\dontrun{
-fx_get_asset_list("AssetsDWX-FX-USD")
-}
+Zorro asset lists are no longer hosted by Robot Wealth. Calling the function
+raises an error of class \code{rw_dataset_retired}.
 }

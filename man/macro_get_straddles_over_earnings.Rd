@@ -2,23 +2,16 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_straddles_over_earnings}
 \alias{macro_get_straddles_over_earnings}
-\title{Load straddles over earnings data}
+\title{Load straddle prices over earnings (retired)}
 \usage{
-macro_get_straddles_over_earnings(path = "macropod", force_update = TRUE)
+macro_get_straddles_over_earnings(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The straddles over earnings dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load straddles over earnings data
-}
-\examples{
-\dontrun{
-df <- macro_get_straddles_over_earnings()
-}
+This dataset is no longer hosted by Robot Wealth. Calling the function
+raises an error of class \code{rw_dataset_retired}.
 }

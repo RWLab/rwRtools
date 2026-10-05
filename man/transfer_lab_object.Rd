@@ -2,7 +2,7 @@
 % Please edit documentation in R/rwlab_gcs.R
 \name{transfer_lab_object}
 \alias{transfer_lab_object}
-\title{Transfer a single specified object from data library}
+\title{Transfer a single object from the data library to disk}
 \usage{
 transfer_lab_object(pod, object, path = ".", force = FALSE)
 }
@@ -13,16 +13,19 @@ transfer_lab_object(pod, object, path = ".", force = FALSE)
 
 \item{path}{string, Local path for saving object, defaults to "."}
 
-\item{force}{logical, re-download even when an identical local copy exists. Defaults to FALSE.}
+\item{force}{logical, re-download even when a fresh cached copy exists. Defaults to FALSE.}
 }
 \value{
-\code{bool} specifying success (TRUE) or failure (FALSE) of object transfer
+\code{TRUE} on success. Errors with class \code{rw_dataset_retired} for objects
+the API no longer serves.
 }
 \description{
-This is useful for reloading a specific object rather than transferring all Research Pod objects.
+Downloads (or serves from the local cache) one object by its legacy name and
+places it at \code{path/basename(object)}.
 }
 \examples{
 \dontrun{
-transfer_lab_object(path = ".", object = "clean_R1000.csv", bucket = "rw_equity_research_sprint")
+transfer_lab_object(pod = "EquityFactors", object = "statarb/spreads.feather", path = ".")
 }
 }
+\keyword{internal}

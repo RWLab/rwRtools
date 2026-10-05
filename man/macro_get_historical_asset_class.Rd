@@ -2,20 +2,20 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_historical_asset_class}
 \alias{macro_get_historical_asset_class}
-\title{Load main asset classes daily  data}
+\title{Load main asset classes daily data}
 \usage{
-macro_get_historical_asset_class(path = "macropod", force_update = TRUE)
+macro_get_historical_asset_class(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 Historical daily data of some of the main asset classes as a tibble.
 }
 \description{
-Load main asset classes daily  data
+Load main asset classes daily data
 }
 \examples{
 \dontrun{

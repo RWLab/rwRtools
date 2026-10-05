@@ -2,23 +2,16 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_govt_bond_returns}
 \alias{macro_get_govt_bond_returns}
-\title{Load government bond returns dataset}
+\title{Load government bond returns (retired)}
 \usage{
-macro_get_govt_bond_returns(path = "macropod", force_update = TRUE)
+macro_get_govt_bond_returns(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite existing files}
-}
-\value{
-The govt bonds returns dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load government bond returns dataset
-}
-\examples{
-\dontrun{
-df <- macro_get_govt_bond_returns()
-}
+This dataset is no longer hosted by Robot Wealth. Calling the function
+raises an error of class \code{rw_dataset_retired}.
 }

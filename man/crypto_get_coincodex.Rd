@@ -2,20 +2,20 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_coincodex}
 \alias{crypto_get_coincodex}
-\title{Load coincodex daily crypto data}
+\title{Load CoinCodex market cap data}
 \usage{
-crypto_get_coincodex(path = "coincodex", force_update = TRUE)
+crypto_get_coincodex(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the coincodex dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The coincodex dataset as a tibble.
+The CoinCodex market cap dataset as a tibble.
 }
 \description{
-Load coincodex daily crypto data
+Load CoinCodex market cap data
 }
 \examples{
 \dontrun{

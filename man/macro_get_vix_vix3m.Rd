@@ -2,20 +2,20 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_vix_vix3m}
 \alias{macro_get_vix_vix3m}
-\title{Load VIX and VIX3M index daily  data}
+\title{Load VIX and VIX3M index daily data}
 \usage{
-macro_get_vix_vix3m(path = "macropod", force_update = TRUE)
+macro_get_vix_vix3m(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the vix/vix3m dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 Historical daily index data of VIX and VIX3M as a tibble.
 }
 \description{
-Load VIX and VIX3M index daily  data
+Load VIX and VIX3M index daily data
 }
 \examples{
 \dontrun{

@@ -2,20 +2,20 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_coinmetrics}
 \alias{crypto_get_coinmetrics}
-\title{Load coinmetrics daily crypto data}
+\title{Load Coinmetrics daily data}
 \usage{
-crypto_get_coinmetrics(path = "coinmetrics", force_update = TRUE)
+crypto_get_coinmetrics(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the Coinmetrics dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 The Coinmetrics dataset as a tibble.
 }
 \description{
-Load coinmetrics daily crypto data
+Load Coinmetrics daily data
 }
 \examples{
 \dontrun{

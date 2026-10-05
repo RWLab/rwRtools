@@ -4,15 +4,15 @@
 \alias{equity_get_liquid_universe}
 \title{Load equity factors liquid universe data}
 \usage{
-equity_get_liquid_universe(path = "equityfactors", force_update = TRUE)
+equity_get_liquid_universe(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite existing files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The dataset as a data frame.
+The dataset as a tibble.
 }
 \description{
 Load equity factors liquid universe data

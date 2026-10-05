@@ -2,23 +2,23 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_binance_perps_1h_all}
 \alias{crypto_get_binance_perps_1h_all}
-\title{Load Binance Perp 1h OHLCV data (all non coin-M perps )}
+\title{Load Binance perpetuals hourly OHLC for all tickers}
 \usage{
-crypto_get_binance_perps_1h_all(path = "binance", force_update = TRUE)
+crypto_get_binance_perps_1h_all(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The binance 1h perp OHLCV dataset as a tibble.
+The Binance perpetuals hourly dataset as a tibble.
 }
 \description{
-Load Binance Perp 1h OHLCV data (all non coin-M perps )
+Load Binance perpetuals hourly OHLC for all tickers
 }
 \examples{
 \dontrun{
-df <- crypto_get_binance_perps_1h()
+df <- crypto_get_binance_perps_1h_all()
 }
 }

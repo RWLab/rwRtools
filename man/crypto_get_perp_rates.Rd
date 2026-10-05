@@ -2,23 +2,15 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_perp_rates}
 \alias{crypto_get_perp_rates}
-\title{Load Perpetual Funding Rates data from FTX}
+\title{Load FTX perpetual funding rates (retired)}
 \usage{
-crypto_get_perp_rates(path = "ftx", force_update = TRUE)
+crypto_get_perp_rates(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-The Perpetual Funding Rates dataset as a tibble.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load Perpetual Funding Rates data from FTX
-}
-\examples{
-\dontrun{
-df <- crypto_get_perp_rates()
-}
+Load FTX perpetual funding rates (retired)
 }

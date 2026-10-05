@@ -2,20 +2,20 @@
 % Please edit documentation in R/crypto_data_utils.R
 \name{crypto_get_binance_coin_m_perps_funding}
 \alias{crypto_get_binance_coin_m_perps_funding}
-\title{Load Binance Coin-M Perp funding data}
+\title{Load Binance coin-margined perpetuals funding rates}
 \usage{
-crypto_get_binance_coin_m_perps_funding(path = "binance", force_update = TRUE)
+crypto_get_binance_coin_m_perps_funding(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-The binance coin-M perp funding dataset as a tibble.
+The dataset as a tibble with columns \code{Ticker}, \code{funding_time}, \code{funding_rate}.
 }
 \description{
-Load Binance Coin-M Perp funding data
+Load Binance coin-margined perpetuals funding rates
 }
 \examples{
 \dontrun{

@@ -3,3 +3,9 @@
 ^LICENSE\.md$
 ^README\.Rmd$
 ^docs$
+^\.superpowers$
+^\.claude$
+^CLAUDE\.md$
+^examples$
+^feature-requests$
+^rwRtools\.Rproj$

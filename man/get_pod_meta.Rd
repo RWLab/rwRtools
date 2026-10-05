@@ -13,8 +13,9 @@ get_pod_meta(pod = NA)
 List of metadata for the specified Research Pod, or list of lists of metadata for all Pods if \code{pod} is NA.
 }
 \description{
-Returns bucket and dataset names for a specified pod,
-or all pods if \code{pod} is unspecified.
+Returns bucket and dataset names for a specified pod, or all pods if \code{pod}
+is unspecified. \code{datasets} lists the legacy object names the Robot Wealth
+API still serves for that pod.
 }
 \examples{
 bucket = get_pod_meta("EquityFactors")[["bucket"]]

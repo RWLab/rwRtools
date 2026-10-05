@@ -4,21 +4,21 @@
 \alias{fx_get_daily_OHLC}
 \title{Load daily market data for multiple tickers}
 \usage{
-fx_get_daily_OHLC(tickers, path = "Daily", force_update = TRUE)
+fx_get_daily_OHLC(tickers, path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{tickers}{A chr vector of the tickers to load.}
+\item{tickers}{A chr vector of the tickers to load. Slashes are removed.}
 
-\item{path}{The path to the daily resolution price data.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-A long data.frame of market data.
+A long data.frame with columns Date, Open, High, Low, Close, Volume, Ticker.
 }
 \description{
-Returns a data.frame of market data with columns
-Ticker, Date, Open, High, Low, Close, Volume
+Downloads one file per ticker (in parallel, from the cache where fresh) and
+binds them in the order given.
 }
 \examples{
 \dontrun{

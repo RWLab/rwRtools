@@ -15,7 +15,6 @@ Imports:
     askpass,
     curl,
     dplyr,
-    glue,
     httr2 (>= 1.0.0),
     jsonlite,
     lubridate,

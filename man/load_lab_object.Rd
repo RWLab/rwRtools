@@ -2,7 +2,7 @@
 % Please edit documentation in R/rwlab_gcs.R
 \name{load_lab_object}
 \alias{load_lab_object}
-\title{Transfer object from data library and return it as a \code{data.frame}}
+\title{Transfer an object from the data library and return it as a \code{data.frame}}
 \usage{
 load_lab_object(pod, object, path = ".", force = FALSE)
 }
@@ -13,16 +13,16 @@ load_lab_object(pod, object, path = ".", force = FALSE)
 
 \item{path}{string, The local path to the directory to save the data object. defaults to "."}
 
-\item{force}{logical, re-download even when an identical local copy exists. Defaults to FALSE.}
+\item{force}{logical, re-download even when a fresh cached copy exists. Defaults to FALSE.}
 }
 \value{
-\code{object} as a \code{data.frame}
+\code{object} as a tibble, read according to its format.
 }
 \description{
-Transfer object from data library and return it as a \code{data.frame}
+Transfer an object from the data library and return it as a \code{data.frame}
 }
 \examples{
 \dontrun{
-load_lab_object("EquityFactors", "R1000_fundamentals_1d.feather")
+load_lab_object("EquityFactors", "statarb/spreads.feather")
 }
 }

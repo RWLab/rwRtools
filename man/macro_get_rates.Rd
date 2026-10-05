@@ -2,20 +2,20 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_rates}
 \alias{macro_get_rates}
-\title{Load daily rates data}
+\title{Load T-bill rates}
 \usage{
-macro_get_rates(path = "macropod", force_update = TRUE)
+macro_get_rates(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
 The rates dataset as a tibble.
 }
 \description{
-Load daily rates data
+Load T-bill rates
 }
 \examples{
 \dontrun{

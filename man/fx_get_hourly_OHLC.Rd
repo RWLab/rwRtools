@@ -4,21 +4,20 @@
 \alias{fx_get_hourly_OHLC}
 \title{Load hourly market data for multiple tickers}
 \usage{
-fx_get_hourly_OHLC(tickers, path = "Hourly", force_update = TRUE)
+fx_get_hourly_OHLC(tickers, path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{tickers}{A chr vector of the tickers to load.}
+\item{tickers}{A chr vector of the tickers to load. Slashes are removed.}
 
-\item{path}{The path to the hourly resolution price data.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \value{
-A long data.frame of market data.
+A long data.frame with columns Datetime, Open, High, Low, Close, Volume, Ticker.
 }
 \description{
-Returns a data.frame of market data with columns
-Ticker, Date, Time, Open, High, Low, Close, Volume
+Load hourly market data for multiple tickers
 }
 \examples{
 \dontrun{

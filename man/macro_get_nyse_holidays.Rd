@@ -2,23 +2,16 @@
 % Please edit documentation in R/macro_pod_utils.R
 \name{macro_get_nyse_holidays}
 \alias{macro_get_nyse_holidays}
-\title{Load NYSE holidays}
+\title{Load NYSE holidays (retired)}
 \usage{
-macro_get_nyse_holidays(path = "macropod", force_update = TRUE)
+macro_get_nyse_holidays(path = NULL, force_update = TRUE)
 }
 \arguments{
-\item{path}{The path to save the dataset locally.}
+\item{path}{Optional directory to also place the file in. Defaults to the cache only.}
 
-\item{force_update}{Force download and overwrite exsiting files}
-}
-\value{
-NYSE holidays from 1990 through 2040.
+\item{force_update}{Re-download when the cached copy is older than the freshness window}
 }
 \description{
-Load NYSE holidays
-}
-\examples{
-\dontrun{
-df <- macro_get_nyse_holidays()
-}
+This dataset is no longer hosted by Robot Wealth. Calling the function
+raises an error of class \code{rw_dataset_retired}.
 }
