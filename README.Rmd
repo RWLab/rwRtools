@@ -15,96 +15,89 @@ knitr::opts_chunk$set(
 
 # rwRtools
 
-<!-- badges: start -->
-<!-- badges: end -->
-
-The goal of `rwRtools` is to make it easy to access The Lab's datasets and get started with research. 
+The goal of `rwRtools` is to make it easy to access The Lab's datasets and get
+started with research.
 
 ## What is The Lab?
 
-The Lab is [Robot Wealth's](https://robotwealth.com/) portal for collaborative research. 
-
-It is organized around **Research Pods,** which contain data, ideas, research and peer-reviewed edges for a given market question.
-
-For example:
-
-- in the *Equity Factor Research Pod* we look at the question: "*What factors predict the relative performance of stocks in the Russell 1000 index?"*
-- In the *Global Risk Premia Research Pod* we look at the question: "*What is the most effective way to get paid for taking on global market risks?* "
-
-## What is the purpose of The Lab?
-
-**The Lab serves three purposes:**
-
-1. It gets you hands-on with the research effort. As well as contributing, you'll learn a ton in the process. 
-2. It scales the research effort by enabling community contribution.
-3. It makes the fruits of that scaled research effort available to the entire Robot Wealth community.
+The Lab is [Robot Wealth's](https://robotwealth.com/) portal for collaborative
+research, organised around **Research Pods** that contain data, ideas, research
+and peer-reviewed edges for a given market question.
 
 ## Install and load
 
-The easiest way to install and load `rwRtools` and its dependencies is via the `pacman` library:
-
-```{r}
+```{r, eval = FALSE}
 if(!require("pacman")) install.packages("pacman")
 pacman::p_load_current_gh("RWLab/rwRtools", dependencies = TRUE)
 ```
 
-## Quickstart: Set up for working on a Research Pod
+In Google Colab, source the loader instead:
 
-After installing and loading `rwRtools`, the quickest way to set up a session for working on a particular Research Pod is:
-
-### 1. Authorise to the data library
-
-```{r, eval=FALSE, echo=TRUE}
-rwlab_data_auth(oauth_email = "your-email@somewhere.com")
+```{r, eval = FALSE}
+source('https://raw.githubusercontent.com/RWLab/rwRtools/master/examples/colab/load_libraries.R')
+load_libraries(load_rsims = FALSE, extra_libraries = c())
 ```
 
-`oauth_email` is the email address you use to log in to Robot Wealth's resources. 
+## Authenticate
 
-If called in an interactive session, you will be prompted in a browser to select a Google Identity and copy and paste an authentication code back at the call site.
+rwRtools uses your Robot Wealth API key. Copy it from your member dashboard, then
+add one line to your `.Renviron` (`usethis::edit_r_environ()`) and restart R:
 
-### 2. List The Lab's Research Pods
+```
+RW_API_KEY=your-key-here
+```
 
-```{r}
+Every data function then authenticates on its own. To check the key up front:
+
+```{r, eval = FALSE}
+rwlab_data_auth()
+```
+
+Without a key in the environment, `rwlab_data_auth()` prompts for one. In Colab
+the prompt echoes what you type, so prefer uploading a `.Renviron` and calling
+`rwlab_data_auth(env_file = "/content/.Renviron")`.
+
+## Quickstart
+
+```{r, eval = FALSE}
 list_pods()
+quicksetup(pod = "Macro", path = ".")   # loads `prices` into the Global Environment
+prices %>% head()
+
+rates <- macro_get_rates()
+eurusd <- fx_get_daily_OHLC(c("EURUSD", "GBPUSD"))
 ```
 
-### 3. Load essential Pod data
+## Cache
 
-This transfers price data from the data library to `path` and loads it into the Global Environment as the `prices` object. 
+Downloads are cached under the platform cache directory (override with
+`RW_CACHE_DIR`). A cached file is reused for 24 hours (`RW_CACHE_TTL`, in hours;
+`0` forces a download every call). `force_update = FALSE` on any getter reuses a
+cached file regardless of age. Inspect and clear with `rw_cache_info()` and
+`rw_cache_clear()`. Pointing `RW_CACHE_DIR` at rwPyTools' cache directory shares
+downloads between R and Python.
 
-**IMPORTANT: It overwrites any object you might have in your Global Environment with that variable name, or locally at `path` with the Research Pod prices file name.**
+## Any dataset the API serves
 
-Requires that you have authorised to the data library prior.
- 
-```{r, eval=FALSE, echo=TRUE}
-quicksetup(pod = "EquityFactors", path = ".")
-
-prices %>% 
-  head()
+```{r, eval = FALSE}
+rw_datasets("equities")
+rw_get("equities", "tickers", "snapshot")
 ```
 
-This transfers the essential data that you always need to `path` (ohlc, metadata), overwriting any existing local Pod objects. 
+## Retired datasets
 
-Requires that you've already authorised to the relevant GCS bucket.
+FTX-era crypto datasets, government bond returns, NYSE holidays, earnings
+straddles, close-price momentum and Zorro asset lists are no longer hosted.
+Their functions remain and raise an error of class `rw_dataset_retired`.
 
-### 4. See all data objects associated with a Pod
+## Upgrading from 0.1.x
 
-```{r}
-get_pod_meta(pod = "EquityFactors")
-```
+Nothing to change in notebooks: `rwlab_data_auth()` and every getter keep
+their signatures. Set `RW_API_KEY` once.
 
-This outputs a list of all the data objects you can transfer for a Pod.
-
-### 5. Load specific additional Pod data objects
-
-```{r, eval=FALSE, echo=TRUE}
-load_lab_object(pod = "EquityFactors", object = "R1000_ohlc_1d.feather", path = ".")
-```
-
-This transfers a specifc object to `path`, overwriting any existing local instance of that object. 
-
-Requires that you've already authorised to the relevant data library
-
-## Examples
-
-See [the examples](examples/) for more.
+The last OAuth release is tagged `v0.1.14` and can be installed locally with
+`pacman::p_load_gh("RWLab/rwRtools@v0.1.14")`. It is not a supported fallback:
+the Colab loader always installs the current release from `master`, and the
+Google Cloud Storage buckets the 0.1 series reads from will be removed once
+the 1.0 cutover is confirmed. If something breaks after upgrading, report it
+and re-run the loader once a fix lands on `master`.

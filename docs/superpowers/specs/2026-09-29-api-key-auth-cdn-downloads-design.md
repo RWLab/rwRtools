@@ -173,7 +173,7 @@ Helpers: `rw_cache_info()` returns a tibble of cached objects with bucket, objec
 
 ### 6.3 The `path` argument
 
-The cache is canonical. When a caller supplies `path`, the file is additionally materialised at `path/basename(object)`, exactly where it landed before this change. Materialisation tries `file.link()` first and falls back to `file.copy()` when the filesystem or volume does not allow hard links. The copy at `path` is written when it is absent or its size differs from the cache entry, so a re-downloaded object always refreshes it and an unchanged one costs nothing.
+The cache is canonical. When a caller supplies `path`, the file is additionally materialised at `path/basename(object)`, exactly where it landed before this change. Materialisation always copies (`file.copy()`); it never hard-links, because a hard link would make the file at `path` the cache file itself, so a notebook that overwrites its local copy would corrupt the cache. The copy at `path` is written when it is absent or its size differs from the cache entry, so a re-downloaded object always refreshes it and an unchanged one costs nothing.
 
 Defaults change as follows:
 
@@ -305,9 +305,11 @@ Failure semantics match today's: for the OHLC getters one failing ticker fails t
 
 | Change | Packages |
 |---|---|
-| Remove | gargle, googleAuthR, googleCloudStorageR, httr, R.utils, zoo, TTR, doParallel |
+| Remove | gargle, googleAuthR, googleCloudStorageR, httr, R.utils, zoo, TTR, doParallel, glue |
 | Add | httr2, curl, jsonlite, rappdirs, askpass |
-| Keep | arrow, lubridate, readr, stringr, dplyr, purrr, magrittr, glue |
+| Keep | arrow, lubridate, readr, stringr, dplyr, purrr, magrittr |
+
+`glue` turned out to be unused after the rewrite and was removed in implementation.
 
 `NAMESPACE` keeps importing only the pipe. New code uses fully qualified calls and the magrittr pipe already imported, not the native pipe. Existing unqualified dplyr verbs in the getters are qualified as those functions are rewritten. `Version` becomes 1.0.0. The minimum R version in `DESCRIPTION` is raised to the highest minimum among the dependencies (recorded during implementation) and checked against the Colab R runtime.
 
@@ -337,7 +339,7 @@ A staging smoke script under `inst/scripts/` mints, downloads and reads one file
 4. Colab loader exercised from the branch raw URL in a fresh Colab runtime, including the prompt path.
 5. Staging smoke script green.
 6. Update `README.md` / `README.Rmd`, `CLAUDE.md`, roxygen docs; `devtools::document()`; `devtools::check()` clean of new NOTEs.
-7. Merge to master. This is the cutover for every Colab notebook, because they install from master and source the loader from the master raw URL.
+7. Merge to master. This is the cutover for every Colab notebook, because they install from master and source the loader from the master raw URL. Problems after merge are fixed forward on master; see the hard-cutover risk below for why there is no rollback.
 8. Announce to members: where to find their API key, how to set `RW_API_KEY`, what was retired.
 
 ## 12. Prerequisites and follow-ups outside this repo
@@ -371,5 +373,6 @@ Flip the `get_coinmetrics` stub live (names already match). Change the `get_poli
 - **Object existence** for the six new server rows is unconfirmed (the `gsutil` listing hung). Any missing R1000 file is dropped and marked retired.
 - **Freshness window default** of 24 hours means a member can see up to a day-old file after a pipeline update. Adjustable with `RW_CACHE_TTL`.
 - **Getter default `path` change** to cache-only is safe per the survey but is the one behavioural change on disk.
-- **Hard cutover:** merging to master switches every Colab notebook at once. The `v0.1.14` tag is the escape hatch.
+- **Untracked test artefacts:** running the old getters' tests during the rewrite left `binance/`, `equityfactors/`, `macropod/`, `Daily/`, `Hourly/`, `Policy-Rates/` and `R1000_ohlc_1d.feather` under `tests/testthat/`. They are untracked and must be deleted by hand before merge.
+- **Hard cutover, fix forward:** merging to master switches every Colab notebook at once. There is no member-facing rollback: the Colab loader installs `RWLab/rwRtools` from master with no ref (the loader at the `v0.1.14` tag does the same), so a notebook cannot reach the old release. Decision (2026-10-25): do not add a version selector to the loader. If the cutover breaks, fix forward on master and have members re-run the loader. `v0.1.14` remains installable by hand for the team's own diagnosis while the GCS buckets exist; the team will remove the bucket data only after 1.0 is confirmed working in production.
 - **Member keys:** assumes every Pro member already holds an API key via the existing n8n issuance flow.

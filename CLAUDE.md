@@ -4,89 +4,81 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-rwRtools is an R package giving RW Pro members access to Robot Wealth's Lab datasets in Google Cloud Storage (GCS). It is the data access layer for 5 Research Pods: EquityFactors, FX, Crypto, Macro, and TLAQ. Each pod has its own GCS bucket and a family of `pod_get_*()` loader functions.
+rwRtools is the R client for Robot Wealth's research data, served by rw-api
+(`projects/infrastructure/rw-api`) as short-lived signed Cloud CDN URLs behind
+member API keys. Version 1.0 replaced the Google OAuth / GCS flow; the public
+function surface is unchanged and notebooks written for 0.1.x still work.
 
-Members install straight from GitHub `master` (`pacman::p_load_current_gh("RWLab/rwRtools")`), so `master` is production. Bump `Version` in `DESCRIPTION` when shipping a change.
+Members install straight from GitHub `master`, so `master` is production. Bump
+`Version` in `DESCRIPTION` when shipping a change. `v0.1.14` is the last OAuth release.
+
+Rollback policy (decided 2026-10-25): there is none for members. The Colab loader installs
+from `master` with no ref, so a broken release is fixed forward on `master`. `v0.1.14` is
+for the team's own local diagnosis only, and stops working once the GCS buckets are
+removed after the 1.0 cutover is confirmed.
+
+Imports (must match `DESCRIPTION`): arrow, askpass, curl, dplyr, httr2 (>= 1.0.0),
+jsonlite, lubridate, magrittr, purrr, rappdirs, readr, stats, stringr, tidyr, utils.
+`tidyr` is required by `fx_total_return_index()`. Any new dependency must also be added to
+the Colab loader's `core_packages`.
 
 ## Development Commands
 
 ```r
 devtools::load_all()      # Load package locally
-devtools::document()      # Regenerate man/ and NAMESPACE from roxygen2 comments (required after any @export change)
+devtools::document()      # Regenerate man/ and NAMESPACE from roxygen2 comments
+devtools::test()          # Run the testthat suite
 devtools::check()         # Full R CMD check
-devtools::test()          # Runs nothing: tests/testthat.R has test_check() commented out and there is no tests/testthat/ dir
 ```
 
-R is not on PATH in the shell. Run scripts with the full path:
+Tests run against a local webfakes stand-in for rw-api (`tests/testthat/helper-fake-api.R`),
+so they need no key and no network. `filter = "cache"` runs one file. Live tests in
+`test-live.R` run only when `RW_LIVE_API_KEY` is set. `inst/scripts/staging_smoke.R`
+exercises a deployed API end to end.
 
-```bash
-"/c/Program Files/R/R-4.5.2/bin/Rscript.exe" -e 'devtools::document()'
-```
-
-Real verification requires GCS auth (`rwlab_data_auth()` opens a browser), so most roxygen examples are `\dontrun{}` and there is no automated test coverage. Test loaders interactively.
+R is not on PATH in the shell: use `"/c/Program Files/R/R-4.5.2/bin/Rscript.exe"`.
 
 ## Architecture
 
-### Two layers
+Request flow for `macro_get_rates()`: registry row (`R/rw_registry.R`) -> `rw_fetch()`
+(`R/rw_fetch.R`) -> cache lookup and freshness check (`R/rw_cache.R`) -> mint a signed URL
+(`R/rw_http.R`, paced under 40/min) -> stream to `.part`, verify size, commit atomically
+(`R/rw_download.R`, `R/rw_cache.R`) -> materialise into `path` if given -> read by format.
+Auth (`R/rw_auth.R`) resolves the key from argument, `RW_API_KEY`, key file or prompt and
+validates it once per session; getters authenticate implicitly.
 
-1. **GCS core (`R/rwlab_gcs.R`)** — `get_pod_meta()` holds the hardcoded pod → bucket mapping. `transfer_lab_object()` (internal) downloads one object; `load_lab_object()` (exported) downloads and reads it as feather. `transfer_pod_data()` / `quicksetup()` bulk-load a pod's `essentials` and assign a `prices` data.frame into `.GlobalEnv`.
-2. **Pod loaders (`R/crypto_data_utils.R`, `R/fx_data_utils.R`, `R/macro_pod_utils.R`, `R/equity_factors_utils.R`)** — thin wrappers that call `transfer_lab_object()` for a specific object, read it, fix column types, and return a tibble. Every loader follows the same shape:
+### The registry is the single source of truth
 
-```r
-pod_get_thing <- function(path = "<pod-dir>", force_update = TRUE) {
-  if(!file.exists(file.path(path, "thing.feather")) || force_update == TRUE) {
-    transfer_lab_object(pod = "Pod", object = "gcs/prefix/thing.feather", path = path)
-  }
-  rw_read_feather(file.path(path, "thing.feather")) %>% dplyr::mutate(date = lubridate::as_date(date))
-}
-```
+`rw_build_registry()` has one row per dataset cell: R function, pod, namespace, dataset,
+schema, symbol-templated flag, legacy GCS object name, bucket, format, status
+(`served`/`retired`/`public`). Everything legacy derives from it: getters,
+`load_lab_object()` reverse mapping, `quicksetup()` prices files, `get_pod_meta()`,
+retirement messages. **Adding a dataset to rw-api means adding one row here** (and a
+thin getter if it deserves one); `rw_registry_check()` reports drift against the live catalog.
 
-Adding a dataset = add a loader in the right pod file following this shape, `@export` it, run `devtools::document()`. Adding a pod = add an entry to `get_pod_meta()` plus a new `*_utils.R` file.
+### Cache and freshness
 
-### All feather reads go through `rw_read_feather()`
+Layout and sidecar are byte-identical to rwPyTools (`<cache>/<bucket>/<object>` +
+`.meta.json`). `force_update = TRUE` (default) reuses a file fetched within
+`RW_CACHE_TTL` hours (default 24); `FALSE` reuses any cached file; TTL 0 always downloads.
+Bandwidth is charged at mint time, so the freshness window is what keeps re-running a
+notebook from burning a member's 20 GiB cap. When `path` is supplied the file is also
+copied to `path/basename(object)` (never hard-linked, so overwriting the local copy cannot
+corrupt the cache), which is where legacy callers read it.
 
-`R/feather_io.R` defines the only feather reader. It wraps `arrow::read_feather()` with `arrow.use_altrep = FALSE` set locally (restored on exit). ALTREP-backed columns from arrow have crashed downstream `dplyr::filter()` calls with `vec_slice_altrep(): negative length vectors are not allowed` on large frames. The `feather` package is deprecated and is no longer a dependency. Never call `arrow::read_feather()` or `feather::read_feather()` directly in package code.
+### Getter defaults
 
-### Caching: `force_update` vs `force`
-
-Two flags with different meanings:
-
-- **`force_update`** (pod loaders, default `TRUE`): whether to call `transfer_lab_object()` at all. `FALSE` uses the local file with no network call.
-- **`force`** (`transfer_lab_object()` / `load_lab_object()`, default `FALSE`): whether to skip the cache check. When `FALSE` and a local file exists, it fetches GCS object metadata and reuses the local file only if size matches and local mtime >= remote `updated`. Otherwise it re-downloads with overwrite.
-
-Pod loaders do not pass `force` through, so `force_update = TRUE` means "verify against GCS and download if changed", not "always re-download". `transfer_pod_data()` (and therefore `quicksetup()`) bypasses the cache and always downloads.
-
-### Local file layout
-
-GCS objects may have directory prefixes (`statarb/spreads.feather`, `feather/Daily/EURUSD.feather`). Locally only the basename is kept, inside a per-pod default directory relative to the working directory:
-
-| Pod | Default `path` |
-|---|---|
-| Macro | `macropod` |
-| EquityFactors | `equityfactors` |
-| Crypto | `binance`, `ftx`, `coinmetrics`, `coincodex` (by source) |
-| FX | `Daily`, `Hourly`, `Zorro-Assets-Lists`, `Policy-Rates` |
-| core `rwlab_gcs.R` functions | `.` |
-
-Because prefixes are dropped, `equity_get_statarb_prices()` (`statarb/prices.feather`) and `equity_get_liquid_universe()` (`equity_factors/prices.feather`) both write `equityfactors/prices.feather` and will clobber each other. Pass distinct `path` values when using both.
-
-### Pod metadata is not a dataset catalogue
-
-The `datasets` vector in `get_pod_meta()` is stale and incomplete. Only `essentials` and `prices` are used (by `transfer_pod_data()` / `quicksetup()`). Many loaders fetch objects not listed there. FX has `NA` essentials and cannot be bulk-loaded.
-
-`quicksetup()` reads the prices file via feather, or via hardcoded branches for two CSV names (`coinmetrics.csv`, `main_asset_classes_daily_ohlc.csv`). A new pod with a CSV prices file needs a new branch there.
-
-### Auth (`R/rwlab_lab_auth.R`)
-
-`rwlab_data_auth()` takes no arguments (the `oauth_email` argument shown in README.md and older docs no longer exists). It uses gargle's built-in web OAuth client via unexported internals (`gargle:::goc_web()`, `gargle:::is_google_colab()`), forces OOB auth, and hands the token to `googleCloudStorageR::gcs_auth()`. This is known to be fragile across gargle versions. `R/app.R` (`get_lab_app()` calling an undefined `gla()`) and `R/sysdata.rda` (an OAuth client `json_string`) are remnants of a previous auth approach and are unused.
+Getters default to `path = NULL` (cache only). `quicksetup()`, `transfer_lab_object()`
+and `load_lab_object()` keep `path = "."`. Retired functions call `rw_retired_stop()`.
 
 ## Code Conventions
 
-- **Naming:** `pod_get_noun_timeframe()`, e.g. `crypto_get_binance_spot_1d()`, `macro_get_expiring_vx_futures()`, `fx_get_daily_OHLC()`.
-- **Namespace:** `NAMESPACE` imports only `%>%`. Everything else must be fully qualified (`glue::glue()`, `readr::read_csv()`, `lubridate::as_date()`). Existing loaders call `mutate`, `filter`, `select`, `arrange`, `rename` unqualified and only work because members have dplyr attached. Use `dplyr::` in new code; R CMD check flags the unqualified ones.
-- **Paths:** build with `file.path(path, ...)` or `glue::glue("{path}/...")`; both are used.
-- **Output:** transfer functions report progress with `cat()`, not `message()`. Loaders return a tibble, usually arranged by date then ticker.
-- **Roxygen:** every exported function has roxygen2 docs with a `\dontrun{}` example. `man/` and `NAMESPACE` are generated; never hand-edit.
+- Naming: `pod_get_noun_timeframe()`; new primitives are `rw_*`.
+- `NAMESPACE` imports only `%>%`; everything else is fully qualified. No native pipe.
+- All feather/parquet reads go through `rw_read_feather()` / `rw_read_parquet()`.
+- Never print or log the API key; scrub `api_key=` from URLs in messages.
+- Errors are classed conditions (`rw_api_error` and per-status subclasses,
+  `rw_dataset_retired`, `rw_config_error`); tests assert on class, not message text.
 
 ## Data Conventions
 
@@ -106,4 +98,4 @@ load_libraries(load_rsims = FALSE, extra_libraries = c('patchwork'))
 
 ## Local-only Files
 
-`feature-requests/` is gitignored and holds informal specs for new loader functions. `.claude/settings.local.json` is also local.
+`feature-requests/` is gitignored and holds informal specs for new loader functions. `.superpowers/` is git-ignored scratch for the plan workspace. `.claude/settings.local.json` is also local.

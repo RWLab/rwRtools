@@ -38,6 +38,11 @@ be automatically installed, just a little slower than if you specified them.
 
 Also don't worry about duplicating package installs. This is handled by the function.
 
+Authentication: rwRtools 1.0 uses your Robot Wealth API key instead of Google
+OAuth. Call rwlab_data_auth() as before; in Colab it will prompt for the key
+once per runtime, or upload a .Renviron containing RW_API_KEY=... and call
+rwlab_data_auth(env_file = "/content/.Renviron").
+
 If you get stuck, ask on Slack!
 
 Note for devs:
@@ -91,8 +96,8 @@ load_libraries <- function(load_rsims = TRUE, extra_libraries = c(), extra_depen
   library(pacman)
 
   core_packages <- c(
-    'googleCloudStorageR', 'googleAuthR', 'assertthat', 'R.oo', 'R.utils', 
-    'foreach', 'doParallel', 'xts', 'Rcpp', 'TTR', 'arrow', 'feather', 'gtable'
+    'httr2', 'curl', 'jsonlite', 'rappdirs', 'askpass', 'tidyr',
+    'assertthat', 'R.oo', 'R.utils', 'foreach', 'doParallel', 'xts', 'Rcpp', 'TTR', 'arrow', 'gtable'
   )
 
   # bspm handles these installations via apt automatically
