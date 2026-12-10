@@ -71,6 +71,12 @@ rw_datasets("equities")
 rw_get("equities", "tickers", "snapshot")
 ```
 
+## Static datasets
+
+CoinMetrics (`crypto_get_coinmetrics()`, and `quicksetup("Crypto")`) is no
+longer updated. A snapshot ships inside the package and loads with no download,
+with a warning giving the last date in the data (2022-06-01).
+
 ## Retired datasets
 
 FTX-era crypto datasets, government bond returns, NYSE holidays, earnings

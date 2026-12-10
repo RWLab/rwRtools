@@ -10,9 +10,42 @@ test_that("crypto getters keep their legacy column names and casing", {
   cc <- crypto_get_coincodex()
   expect_true(all(c("Ticker", "Date", "MarketCapUSD") %in% names(cc)))
   expect_s3_class(cc$Date, "Date")
-  cm <- crypto_get_coinmetrics()
-  expect_true(all(c("date", "ticker", "price", "marketcap", "is_index") %in% names(cm)))
-  expect_equal(cm$ticker[1], "btc")
+})
+
+test_that("coinmetrics is read from the bundled static snapshot with a stale-data warning", {
+  rw_reset_state()
+  withr::defer(rw_reset_state())
+  withr::local_envvar(RW_API_KEY = "", RWPYTOOLS_API_KEY = "")
+  mints_before <- fake_state()$mints
+  w <- tryCatch(crypto_get_coinmetrics(), rw_static_data_warning = function(w) w)
+  expect_s3_class(w, "rw_static_data_warning")
+  expect_match(conditionMessage(w), "2022-06-01")
+  cm <- suppressWarnings(crypto_get_coinmetrics())
+  expect_equal(names(cm), c("ticker", "date", "price_usd", "market_cap"))
+  expect_s3_class(cm$date, "Date")
+  expect_equal(format(max(cm$date)), rw_registry_lookup_fn("crypto_get_coinmetrics")$asof)
+  expect_false(is.unsorted(cm$ticker))
+  expect_false(isTRUE(the$authenticated))
+  expect_equal(fake_state()$mints, mints_before)
+})
+
+test_that("the stale-data warning fires once per session", {
+  rw_reset_state()
+  withr::defer(rw_reset_state())
+  expect_warning(crypto_get_coinmetrics(), class = "rw_static_data_warning")
+  expect_no_warning(crypto_get_coinmetrics())
+})
+
+test_that("bundled objects work through the legacy object functions and land at path", {
+  rw_reset_state()
+  withr::defer(rw_reset_state())
+  dest <- withr::local_tempdir()
+  suppressWarnings(capture.output(cm <- load_lab_object("Crypto", "coinmetrics.csv", path = dest)))
+  expect_true("price_usd" %in% names(cm))
+  local <- file.path(dest, "coinmetrics.csv")
+  expect_true(file.exists(local))
+  writeLines("overwritten", local)
+  expect_gt(file.size(rw_bundled_file("crypto_research_pod", "coinmetrics.csv")), 1e6)
 })
 
 test_that("crypto getters default to cache-only and honour path", {
@@ -20,7 +53,7 @@ test_that("crypto getters default to cache-only and honour path", {
   local_fresh_cache()
   expect_null(formals(crypto_get_coincodex)$path)
   dest <- withr::local_tempdir()
-  crypto_get_coinmetrics(path = dest)
+  suppressWarnings(crypto_get_coinmetrics(path = dest))
   expect_true(file.exists(file.path(dest, "coinmetrics.csv")))
 })
 
@@ -29,10 +62,10 @@ test_that("quicksetup for Crypto now works end to end", {
   local_fresh_cache()
   dest <- withr::local_tempdir()
   withr::defer(if (exists("prices", envir = globalenv())) rm("prices", envir = globalenv()))
-  capture.output(quicksetup(pod = "Crypto", path = dest))
+  expect_warning(capture.output(quicksetup(pod = "Crypto", path = dest)), class = "rw_static_data_warning")
   prices <- get("prices", envir = globalenv())
   expect_s3_class(prices$date, "Date")
-  expect_true("is_index" %in% names(prices))
+  expect_true(all(c("ticker", "price_usd", "market_cap") %in% names(prices)))
   expect_true(file.exists(file.path(dest, "coinmetrics.csv")))
 })
 

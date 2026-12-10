@@ -8,6 +8,19 @@ test_that("equity getters read their cells and keep columns", {
   expect_true("closeadj" %in% names(lu))
 })
 
+test_that("liquid stat arb getters read their own cells, distinct from the main sleeve", {
+  local_authed()
+  local_fresh_cache()
+  expect_equal(unique(equity_get_statarb_liquid_spreads()$stock1), "C")
+  expect_equal(unique(equity_get_statarb_spreads()$stock1), "A")
+  expect_equal(unique(equity_get_statarb_liquid_prices()$ticker), "C")
+  expect_equal(equity_get_statarb_liquid_acquisitions()$acquirer, "C")
+  dest <- withr::local_tempdir()
+  capture.output(liq <- load_lab_object("EquityFactors", "statarb_liquid/spreads.feather", path = dest))
+  expect_equal(unique(liq$stock1), "C")
+  expect_null(formals(equity_get_statarb_liquid_spreads)$path)
+})
+
 test_that("statarb prices and liquid universe prices no longer collide on disk", {
   local_authed()
   local_fresh_cache()

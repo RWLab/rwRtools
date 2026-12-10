@@ -5,6 +5,10 @@
 # Adding a dataset to rw-api means adding one row here, and a thin getter if
 # it deserves one. rw_registry_check() (Task 14) reports drift against the
 # live catalog.
+#
+# status: "served" (rw-api), "public" (public bucket, no key), "retired", or
+# "bundled" (a static snapshot shipped in inst/extdata/static/<bucket>/<object>,
+# read with no network and a warning giving the last date, `asof`).
 
 rw_pod_buckets <- function() {
   c(EquityFactors = "equity_factors_research_pod",
@@ -20,12 +24,14 @@ rw_pod_namespaces <- function() {
 
 rw_reg_row <- function(r_function = NA_character_, pod, dataset = NA_character_, schema = NA_character_,
                        legacy_object, format, requires_symbol = FALSE, status = "served",
-                       essential = FALSE, prices = FALSE, note = NA_character_, replacement = NA_character_) {
+                       essential = FALSE, prices = FALSE, note = NA_character_, replacement = NA_character_,
+                       asof = NA_character_) {
   data.frame(
     r_function = r_function, pod = pod, namespace = unname(rw_pod_namespaces()[[pod]]),
     dataset = dataset, schema = schema, requires_symbol = requires_symbol,
     legacy_object = legacy_object, bucket = unname(rw_pod_buckets()[[pod]]), format = format,
     status = status, essential = essential, prices = prices, note = note, replacement = replacement,
+    asof = asof,
     stringsAsFactors = FALSE
   )
 }
@@ -43,7 +49,8 @@ rw_build_registry <- function() {
     r("crypto_get_binance_coin_m_perps_1h", "Crypto", "binance.perps.coin_m", "ohlcv-1h", "binance_perps_coin_m_1h.feather", "feather"),
     r("crypto_get_binance_coin_m_perps_funding", "Crypto", "binance.perps.coin_m", "funding", "binance_perps_coin_m_funding.feather", "feather"),
     r("crypto_get_coincodex", "Crypto", "coincodex.marketcap", "snapshot", "coincodex_marketcap.feather", "feather"),
-    r("crypto_get_coinmetrics", "Crypto", "coinmetrics", "snapshot", "coinmetrics.csv", "csv", essential = TRUE, prices = TRUE),
+    # ---- crypto: bundled static snapshot (not served by the API) -------------
+    r("crypto_get_coinmetrics", "Crypto", "coinmetrics", "snapshot", "coinmetrics.csv", "csv", status = "bundled", essential = TRUE, prices = TRUE, asof = "2022-06-01"),
     # ---- crypto: retired (FTX era) ------------------------------------------
     r("crypto_get_spot", "Crypto", legacy_object = "ftx_spot_ohlc_1h.feather", format = "feather", status = "retired", note = ftx),
     r("crypto_get_clean_spot", "Crypto", legacy_object = "ftx_clean_spot_ohlc_1h.feather", format = "feather", status = "retired", note = ftx),
@@ -75,7 +82,7 @@ rw_build_registry <- function() {
     # ---- fx: served ----------------------------------------------------------
     r("fx_get_daily_OHLC", "FX", "pairs", "ohlcv-1d", "feather/Daily/{symbol}.feather", "feather", requires_symbol = TRUE),
     r("fx_get_hourly_OHLC", "FX", "pairs", "ohlcv-1h", "feather/Hourly/{symbol}.feather", "feather", requires_symbol = TRUE),
-    r("fx_get_policy_rates", "FX", "policy.rates", "daily", "feather/Policy-Rates/{symbol}.csv", "csv", requires_symbol = TRUE),
+    r("fx_get_policy_rates", "FX", "policy.rates", "history", "feather/Policy-Rates/{symbol}.csv", "csv", requires_symbol = TRUE),
     # ---- fx: retired ---------------------------------------------------------
     r("fx_get_asset_list", "FX", legacy_object = "feather/Zorro-Assets-Lists/{symbol}.csv", format = "csv", requires_symbol = TRUE, status = "retired", note = "Zorro asset lists are not hosted by the Robot Wealth API"),
     # ---- equities: served ----------------------------------------------------
@@ -84,6 +91,9 @@ rw_build_registry <- function() {
     r("equity_get_statarb_spreads", "EquityFactors", "statarb", "spreads", "statarb/spreads.feather", "feather"),
     r("equity_get_statarb_prices", "EquityFactors", "statarb", "prices", "statarb/prices.feather", "feather"),
     r("equity_get_statarb_acquisitions", "EquityFactors", "statarb", "acquisitions", "statarb/acquisitions.feather", "feather"),
+    r("equity_get_statarb_liquid_spreads", "EquityFactors", "statarb.liquid", "spreads", "statarb_liquid/spreads.feather", "feather"),
+    r("equity_get_statarb_liquid_prices", "EquityFactors", "statarb.liquid", "prices", "statarb_liquid/prices.feather", "feather"),
+    r("equity_get_statarb_liquid_acquisitions", "EquityFactors", "statarb.liquid", "acquisitions", "statarb_liquid/acquisitions.feather", "feather"),
     r("equity_get_liquid_universe", "EquityFactors", "equity.factors", "prices", "equity_factors/prices.feather", "feather"),
     r("equity_get_liquid_universe_sectors", "EquityFactors", "equity.factors", "sectors", "equity_factors/sectors.feather", "feather"),
     r(NA_character_, "EquityFactors", "earnings", "surprises", "earnings/surprises.feather", "feather"),

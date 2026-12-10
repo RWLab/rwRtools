@@ -51,10 +51,15 @@ validates it once per session; getters authenticate implicitly.
 
 `rw_build_registry()` has one row per dataset cell: R function, pod, namespace, dataset,
 schema, symbol-templated flag, legacy GCS object name, bucket, format, status
-(`served`/`retired`/`public`). Everything legacy derives from it: getters,
+(`served`/`retired`/`public`/`bundled`). Everything legacy derives from it: getters,
 `load_lab_object()` reverse mapping, `quicksetup()` prices files, `get_pod_meta()`,
 retirement messages. **Adding a dataset to rw-api means adding one row here** (and a
 thin getter if it deserves one); `rw_registry_check()` reports drift against the live catalog.
+
+A `bundled` row is a static snapshot shipped in `inst/extdata/static/<bucket>/<object>`:
+`rw_fetch()` reads it with no network or key and warns once per session (class
+`rw_static_data_warning`) with the row's `asof` last date. Only small files can be bundled;
+members install from GitHub on every Colab session.
 
 ### Cache and freshness
 

@@ -49,6 +49,53 @@ equity_get_statarb_acquisitions <- function(path = NULL, force_update = TRUE) {
   rw_read_feather(f$file)
 }
 
+#' Load liquid-universe stat arb spreads data
+#'
+#' The liquid sleeve uses a stricter universe than `equity_get_statarb_spreads()`.
+#'
+#' @inheritParams equity_get_statarb_spreads
+#' @return The liquid-universe stat arb spreads dataset as a tibble.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' df <- equity_get_statarb_liquid_spreads()
+#' }
+equity_get_statarb_liquid_spreads <- function(path = NULL, force_update = TRUE) {
+  f <- rw_fetch_fn("equity_get_statarb_liquid_spreads", path = path, force_update = force_update)
+  rw_read_feather(f$file)
+}
+
+#' Load liquid-universe stat arb prices data
+#'
+#' @inheritParams equity_get_statarb_spreads
+#' @return The liquid-universe stat arb prices dataset as a tibble.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' df <- equity_get_statarb_liquid_prices()
+#' }
+equity_get_statarb_liquid_prices <- function(path = NULL, force_update = TRUE) {
+  f <- rw_fetch_fn("equity_get_statarb_liquid_prices", path = path, force_update = force_update)
+  rw_read_feather(f$file)
+}
+
+#' Load liquid-universe stat arb acquisitions data
+#'
+#' @inheritParams equity_get_statarb_spreads
+#' @return The liquid-universe stat arb acquisitions dataset as a tibble.
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' df <- equity_get_statarb_liquid_acquisitions()
+#' }
+equity_get_statarb_liquid_acquisitions <- function(path = NULL, force_update = TRUE) {
+  f <- rw_fetch_fn("equity_get_statarb_liquid_acquisitions", path = path, force_update = force_update)
+  rw_read_feather(f$file)
+}
+
 #' Load equity factors liquid universe data
 #'
 #' @inheritParams equity_get_statarb_spreads

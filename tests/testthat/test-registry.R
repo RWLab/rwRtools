@@ -3,7 +3,7 @@ test_that("registry has the expected shape and no duplicate served cells", {
   expect_true(all(c("r_function", "pod", "namespace", "dataset", "schema", "requires_symbol",
                     "legacy_object", "bucket", "format", "status", "essential", "prices",
                     "note", "replacement") %in% names(reg)))
-  expect_true(all(reg$status %in% c("served", "retired", "public")))
+  expect_true(all(reg$status %in% c("served", "retired", "public", "bundled")))
   served <- reg[reg$status == "served", ]
   expect_false(any(is.na(served$namespace)))
   expect_true(all(reg$bucket == unname(rw_pod_buckets()[reg$pod])))
@@ -21,6 +21,7 @@ test_that("every previously exported getter has a registry row", {
     "crypto_get_top_of_book_sample", "crypto_get_trades_sample",
     "equity_get_liquid_universe", "equity_get_liquid_universe_sectors", "equity_get_statarb_acquisitions",
     "equity_get_statarb_prices", "equity_get_statarb_spreads",
+    "equity_get_statarb_liquid_acquisitions", "equity_get_statarb_liquid_prices", "equity_get_statarb_liquid_spreads",
     "fx_get_asset_list", "fx_get_daily_OHLC", "fx_get_hourly_OHLC", "fx_get_policy_rates",
     "macro_get_close_price_momo", "macro_get_earnings", "macro_get_expiring_futures", "macro_get_expiring_rp_futures",
     "macro_get_expiring_vx_futures", "macro_get_govt_bond_returns", "macro_get_historical_asset_class",
@@ -90,4 +91,15 @@ test_that("pod metadata keeps the legacy shape", {
   expect_equal(pods$EquityFactors$prices, "R1000_ohlc_1d.feather")
   expect_equal(pods$TLAQ$bucket, "tlaq_public")
   expect_equal(pods$TLAQ$prices, "main_asset_classes_daily_ohlc.csv")
+})
+
+test_that("every bundled row ships its file and states the last date in the data", {
+  reg <- rw_registry()
+  bundled <- reg[reg$status == "bundled", ]
+  expect_gt(nrow(bundled), 0)
+  for (i in seq_len(nrow(bundled))) {
+    expect_true(file.exists(rw_bundled_file(bundled$bucket[i], bundled$legacy_object[i])))
+    expect_false(is.na(as.Date(bundled$asof[i])))
+  }
+  expect_true(all(is.na(reg$asof[reg$status != "bundled"])))
 })

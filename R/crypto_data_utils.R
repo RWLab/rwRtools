@@ -15,7 +15,7 @@
 #' }
 crypto_get_coinmetrics <- function(path = NULL, force_update = TRUE) {
   f <- rw_fetch_fn("crypto_get_coinmetrics", path = path, force_update = force_update)
-  df <- readr::read_csv(f$file, guess_max = 500000)
+  df <- readr::read_csv(f$file, guess_max = 500000, show_col_types = FALSE)
   dplyr::arrange(df, ticker, date)
 }
 

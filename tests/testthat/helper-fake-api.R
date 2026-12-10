@@ -19,7 +19,6 @@ fake_cells <- function() {
     crypto = list(
       cell("binance.spot", "ohlcv-1h", "crypto", "binance_spot_1h.feather", "feather"),
       cell("binance.perps", "funding", "crypto", "binance_perps_funding.feather", "feather"),
-      cell("coinmetrics", "snapshot", "crypto", "coinmetrics.csv", "csv"),
       cell("coincodex.marketcap", "snapshot", "crypto", "coincodex_marketcap.feather", "feather")
     ),
     macro = list(
@@ -32,10 +31,13 @@ fake_cells <- function() {
     fx = list(
       cell("pairs", "ohlcv-1d", "fx", "feather/Daily/{symbol}.feather", "feather", TRUE),
       cell("pairs", "ohlcv-1h", "fx", "feather/Hourly/{symbol}.feather", "feather", TRUE),
-      cell("policy.rates", "daily", "fx", "feather/Policy-Rates/{symbol}.csv", "csv", TRUE)
+      cell("policy.rates", "history", "fx", "feather/Policy-Rates/{symbol}.csv", "csv", TRUE)
     ),
     equities = list(
       cell("statarb", "spreads", "equity_factors", "statarb/spreads.feather", "feather"),
+      cell("statarb.liquid", "spreads", "equity_factors", "statarb_liquid/spreads.feather", "feather"),
+      cell("statarb.liquid", "prices", "equity_factors", "statarb_liquid/prices.feather", "feather"),
+      cell("statarb.liquid", "acquisitions", "equity_factors", "statarb_liquid/acquisitions.feather", "feather"),
       cell("equity.factors", "prices", "equity_factors", "equity_factors/prices.feather", "feather"),
       cell("r1000", "ohlcv-1d", "equity_factors", "R1000_ohlc_1d.feather", "feather")
     )
@@ -65,9 +67,11 @@ fake_write_fixtures <- function(root) {
   w("macro_research_pod", "vx_futures_1d_ohlc.feather", feather(data.frame(date = dates, ticker = "VXF24", close = 14:18, expiry = as.Date("2024-01-17"))))
   w("crypto_research_pod", "binance_spot_1h.feather", feather(data.frame(Datetime = dts, Ticker = "BTCUSDT", Open = 1, High = 2, Low = 0.5, Close = 1.5, Volume = 10)))
   w("crypto_research_pod", "binance_perps_funding.feather", feather(data.frame(Ticker = "BTCUSDT", fundingTime = 1:5, fundingTimeHR = dts, fundingRate = 0.0001)))
-  w("crypto_research_pod", "coinmetrics.csv", csv(data.frame(date = rep(dates, 2), ticker = rep(c("btc", "eth"), each = 5), price = 1:10, marketcap = 1:10, is_index = FALSE)))
   w("crypto_research_pod", "coincodex_marketcap.feather", feather(data.frame(Date = dates, Ticker = "BTC", MarketCapUSD = 1e12)))
   w("equity_factors_research_pod", "statarb/spreads.feather", feather(data.frame(date = dates, stock1 = "A", stock2 = "B", alpha = 0.1)))
+  w("equity_factors_research_pod", "statarb_liquid/spreads.feather", feather(data.frame(date = dates, stock1 = "C", stock2 = "D", alpha = 0.2)))
+  w("equity_factors_research_pod", "statarb_liquid/prices.feather", feather(data.frame(date = dates, ticker = "C", close = 1:5)))
+  w("equity_factors_research_pod", "statarb_liquid/acquisitions.feather", feather(data.frame(date = dates[1], ticker = "D", acquirer = "C")))
   w("equity_factors_research_pod", "equity_factors/prices.feather", feather(data.frame(date = dts, ticker = "AAPL", close = 1:5, closeadj = 1:5)))
   w("equity_factors_research_pod", "R1000_ohlc_1d.feather", feather(data.frame(date = dates, ticker = "AAPL", open = 1, high = 2, low = 0.5, close = 1.5, volume = 1, dividends = 0, splits = 1)))
   w("fx_research_pod", "feather/Daily/EURUSD.feather", feather(data.frame(Date = dates, Open = 1.1, High = 1.2, Low = 1.0, Close = 1.15, Volume = 0, Ticker = "EURUSD")))

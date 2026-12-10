@@ -9,6 +9,7 @@ rw_fetch <- function(row, symbol = NULL, path = NULL, force_update = TRUE, ttl_h
   }
   object <- rw_resolve_object(row, symbol)
   bucket <- row$bucket
+  if (identical(row$status, "bundled")) return(rw_fetch_bundled(row, bucket, object, path))
   meta <- rw_cache_lookup(bucket, object)
   from_cache <- !is.null(meta) && (!isTRUE(force_update) || rw_cache_is_fresh(meta, ttl_hours))
   if (!from_cache) {
@@ -43,6 +44,36 @@ rw_fetch_api <- function(row, symbol, bucket, object) {
   signed <- mint()
   tryCatch(attempt(signed), rw_signed_url_expired = function(e) attempt(mint()))
   invisible(TRUE)
+}
+
+# Static snapshots shipped inside the package for datasets the API does not
+# serve. No network and no key. Warns once per session that the data is frozen.
+rw_bundled_file <- function(bucket, object) {
+  f <- system.file("extdata", "static", bucket, object, package = "rwRtools")
+  if (!nzchar(f)) stop("rwRtools internal error: bundled dataset ", bucket, "/", object, " is missing from the installed package")
+  f
+}
+
+rw_fetch_bundled <- function(row, bucket, object, path = NULL) {
+  f <- rw_bundled_file(bucket, object)
+  key <- paste0(bucket, "/", object)
+  if (!(key %in% the$bundled_warned)) {
+    the$bundled_warned <- c(the$bundled_warned, key)
+    warning(structure(class = c("rw_static_data_warning", "warning", "condition"), list(
+      message = paste0("'", object, "' is a static snapshot bundled with rwRtools. It is no longer updated: ",
+                       "the last date in the data is ", row$asof, "."),
+      call = NULL, object = object, asof = row$asof)))
+  }
+  local <- NULL
+  if (!is.null(path)) {
+    dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    local <- file.path(path, basename(object))
+    if (!file.exists(local) || !identical(file.size(local), file.size(f))) {
+      file.copy(f, local, overwrite = TRUE)
+      Sys.chmod(local, "644")
+    }
+  }
+  list(file = f, local = local, bucket = bucket, object = object, format = row$format, from_cache = TRUE)
 }
 
 rw_fetch_public <- function(bucket, object) {
