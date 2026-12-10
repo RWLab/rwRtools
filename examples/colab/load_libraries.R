@@ -39,9 +39,11 @@ be automatically installed, just a little slower than if you specified them.
 Also don't worry about duplicating package installs. This is handled by the function.
 
 Authentication: rwRtools 1.0 uses your Robot Wealth API key instead of Google
-OAuth. Call rwlab_data_auth() as before; in Colab it will prompt for the key
-once per runtime, or upload a .Renviron containing RW_API_KEY=... and call
-rwlab_data_auth(env_file = "/content/.Renviron").
+OAuth. Copy your key from your member dashboard, then either call
+rwlab_data_auth(api_key = "<your key>"), or upload a file named .Renviron
+containing RW_API_KEY=<your key> to /content and call
+rwlab_data_auth(env_file = "/content/.Renviron"). Without a key,
+rwlab_data_auth() stops with these same instructions.
 
 If you get stuck, ask on Slack!
 

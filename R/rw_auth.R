@@ -57,7 +57,19 @@ rwlab_data_auth <- function(api_key = NULL, env_file = NULL, base_url = NULL, pr
   invisible(TRUE)
 }
 
+rw_is_colab <- function() {
+  any(nzchar(Sys.getenv(c("COLAB_RELEASE_TAG", "COLAB_GPU", "COLAB_JUPYTER_IP"), unset = "")))
+}
+
 rw_no_key_message <- function() {
+  if (rw_is_colab()) {
+    return(paste0(
+      "No Robot Wealth API key found. Copy your key from your Robot Wealth member dashboard, then in Colab either\n",
+      "  * run rwlab_data_auth(api_key = \"<your key>\") (delete the key from the cell before sharing the notebook), or\n",
+      "  * upload a file named .Renviron containing the line RW_API_KEY=<your key> to /content and run\n",
+      "    rwlab_data_auth(env_file = \"/content/.Renviron\")."
+    ))
+  }
   paste0(
     "No Robot Wealth API key found. Copy your key from your Robot Wealth member dashboard, then either\n",
     "  * add the line RW_API_KEY=<your key> to your .Renviron (usethis::edit_r_environ()) and restart R, or\n",
