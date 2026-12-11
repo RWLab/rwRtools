@@ -138,6 +138,6 @@ test_that("the no-key error gives Colab instructions when running in Colab", {
   withr::local_envvar(COLAB_RELEASE_TAG = "", COLAB_GPU = "", COLAB_JUPYTER_IP = "")
   expect_match(rw_no_key_message(), "restart R")
   withr::local_envvar(COLAB_RELEASE_TAG = "release-colab_20261201")
-  expect_match(rw_no_key_message(), "/content/.Renviron", fixed = TRUE)
+  expect_match(rw_no_key_message(), "Files panel", fixed = TRUE)
   expect_no_match(rw_no_key_message(), "restart R")
 })

@@ -41,8 +41,8 @@ rwlab_data_auth()
 ```
 
 Without a key in the environment, `rwlab_data_auth()` prompts for one. In Colab
-the prompt echoes what you type, so prefer uploading a `.Renviron` and calling
-`rwlab_data_auth(env_file = "/content/.Renviron")`.
+the prompt echoes what you type, so prefer uploading a `.Renviron` with the Files
+panel's upload button. `rwlab_data_auth()` reads it from the working directory.
 
 ## Quickstart
 

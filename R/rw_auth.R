@@ -66,8 +66,8 @@ rw_no_key_message <- function() {
     return(paste0(
       "No Robot Wealth API key found. Copy your key from your Robot Wealth member dashboard, then in Colab either\n",
       "  * run rwlab_data_auth(api_key = \"<your key>\") (delete the key from the cell before sharing the notebook), or\n",
-      "  * upload a file named .Renviron containing the line RW_API_KEY=<your key> to /content and run\n",
-      "    rwlab_data_auth(env_file = \"/content/.Renviron\")."
+      "  * upload a file named .Renviron containing the line RW_API_KEY=<your key> with the Files panel's upload\n",
+      "    button, then run rwlab_data_auth() again. It reads .Renviron from the working directory."
     ))
   }
   paste0(

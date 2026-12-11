@@ -41,9 +41,9 @@ Also don't worry about duplicating package installs. This is handled by the func
 Authentication: rwRtools 1.0 uses your Robot Wealth API key instead of Google
 OAuth. Copy your key from your member dashboard, then either call
 rwlab_data_auth(api_key = '<your key>'), or upload a file named .Renviron
-containing RW_API_KEY=<your key> to /content and call
-rwlab_data_auth(env_file = '/content/.Renviron'). Without a key,
-rwlab_data_auth() stops with these same instructions.
+containing RW_API_KEY=<your key> with the Files panel upload button and call
+rwlab_data_auth() as usual: it reads .Renviron from the working directory.
+Without a key, rwlab_data_auth() stops with these same instructions.
 
 If you get stuck, ask on Slack!
 
