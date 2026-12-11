@@ -33,6 +33,6 @@ test_that("statarb prices and liquid universe prices no longer collide on disk",
 test_that("R1000 files are reachable through load_lab_object", {
   local_authed()
   local_fresh_cache()
-  r1000 <- load_lab_object("EquityFactors", "R1000_ohlc_1d.feather")
+  r1000 <- load_lab_object("EquityFactors", "R1000_ohlc_1d.feather", path = withr::local_tempdir())
   expect_true(all(c("dividends", "splits") %in% names(r1000)))
 })
